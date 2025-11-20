@@ -116,6 +116,27 @@ history/
 - ✅ Preserves planning history for archeological research
 - ✅ Reduces noise when browsing the project
 
+### Git Commit Guidelines
+
+We follow the **Semantic Commit** pattern with **Atomic Commits**.
+
+**Format**: `type(scope): subject`
+
+**Types**:
+- `feat`: New feature
+- `fix`: Bug fix
+- `docs`: Documentation only
+- `style`: Formatting, missing semi-colons, etc. (no code change)
+- `refactor`: Refactoring code (no new feature or bug fix)
+- `perf`: Performance improvement
+- `test`: Adding tests
+- `chore`: Build process, dependency updates
+
+**Rules**:
+- **Atomic Commits**: Each commit should do ONE thing. Do not bundle multiple unrelated changes.
+- **Scope**: Optional but recommended (e.g., `backend`, `frontend`, `auth`).
+- **Subject**: Imperative mood ("add" not "added"), no capitalization, no period.
+
 ### Important Rules
 
 - ✅ Use bd for ALL task tracking
@@ -123,9 +144,11 @@ history/
 - ✅ Link discovered work with `discovered-from` dependencies
 - ✅ Check `bd ready` before asking "what should I work on?"
 - ✅ Store AI planning docs in `history/` directory
+- ✅ **Make Semantic & Atomic Commits**
 - ❌ Do NOT create markdown TODO lists
 - ❌ Do NOT use external issue trackers
 - ❌ Do NOT duplicate tracking systems
 - ❌ Do NOT clutter repo root with planning documents
+- ❌ Do NOT bundle unrelated changes in one commit
 
 For more details, see README.md and QUICKSTART.md.
