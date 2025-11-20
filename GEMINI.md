@@ -18,6 +18,7 @@
 - **Atomic Commits**: Each commit should do ONE thing. Do not bundle multiple unrelated changes.
 - **Scope**: Optional but recommended (e.g., `backend`, `frontend`, `auth`).
 - **Subject**: Imperative mood ("add" not "added"), no capitalization, no period.
+- **Explicit Staging**: **NEVER** use `git add .` or `git add -A`. Always add specific files (e.g., `git add src/components/Button.tsx`). This prevents accidental inclusion of ignored or temporary files.
 
 ## Documentation
 
