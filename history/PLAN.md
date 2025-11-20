@@ -31,21 +31,18 @@ Build a web application that recommends new ArXiv papers based on user interests
 
 ## 4. Tech Stack
 - **Frontend**:
-    - **Framework**: **Vite + React** (SPA) - Chosen for low overhead and simplicity.
-    - **Styling**: Tailwind CSS.
-    - **State Management**: Zustand.
-    - **UI Components**: Shadcn/UI.
+    - **Framework**: **Vite + React** (SPA).
+    - **Styling**: Tailwind CSS v3.
+    - **State Management**: React Hooks / Context (Simple MVP).
+    - **UI Components**: Custom components with `lucide-react` and `clsx/tailwind-merge` (Shadcn-compatible).
 - **Backend**:
-    - **Framework**: FastAPI (Python) - **Recommended** for AI/ML capabilities and native Python ecosystem (ArXiv, Data Science libraries).
-    - **Alternative**: BHVR (Bun/Hono) - Good for full-stack TS, but Python is better suited for the heavy data/ML logic required here.
+    - **Framework**: FastAPI (Python) - For API and Recommendation logic.
     - **Database**:
-        - **Supabase** (PostgreSQL): Managed Postgres with built-in **Auth** (SSO/Email) and **pgvector** support.
-        - **Auth**: Supabase Auth (handles Google Login, Email magic links out of the box).
+        - **Supabase** (PostgreSQL): Managed Postgres with **Auth** and **pgvector**.
 - **AI/ML**:
     - **LLM**: Google Gemini Pro (via API).
     - **Document Parsing**: **Upstage Document Parse API**.
     - **Embeddings**: **Upstage Solar Embeddings** (Dimension: 4096).
-    - **Orchestration**: **Direct API Calls** (No LangChain/LlamaIndex overhead).
 
 ## 5. Architecture
 ```mermaid
@@ -68,3 +65,22 @@ graph TD
         Ranker --> FE
     end
 ```
+
+## 6. Implementation Status
+
+- [x] **Session 1: Backend & Data Pipeline**
+    - [x] Database Schema (Papers, Profiles, Interactions, Vectors).
+    - [x] ArXiv Scraper (Python).
+    - [x] Embedding Generation (Upstage Solar).
+    - [x] Data Ingestion Script.
+
+- [x] **Session 2: Frontend MVP**
+    - [x] Vite + React + Tailwind Setup.
+    - [x] Feed UI (Paper Cards).
+    - [x] Supabase Integration (Auth, Read Papers, Like).
+
+- [ ] **Session 3: Recommendation Engine**
+    - [ ] FastAPI Backend API.
+    - [ ] Vector Search Implementation.
+    - [ ] "Research Question" based recommendations.
+    - [ ] Connect Frontend to Recommendation API.
