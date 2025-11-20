@@ -1,7 +1,10 @@
 import { Calendar, ExternalLink, Heart, User } from 'lucide-react';
 import { useState } from 'react';
 import type { Paper } from '../types';
-import { cn } from '../lib/utils';
+import { cn } from '@/lib/utils';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 interface PaperCardProps {
   paper: Paper;
@@ -23,31 +26,34 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-300 border border-gray-100 dark:border-gray-700 flex flex-col">
-      <div className="p-6 flex flex-col flex-grow">
+    <Card className="flex flex-col h-full hover:shadow-lg transition-shadow duration-300">
+      <CardHeader className="pb-2">
         <div className="flex justify-between items-start mb-2">
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+          <Badge variant="secondary" className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800">
             {paper.category || 'Uncategorized'}
-          </span>
-          <button
+          </Badge>
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={handleLike}
             className={cn(
-              "p-2 rounded-full transition-colors duration-200 focus:outline-none",
+              "rounded-full h-8 w-8",
               isLiked 
-                ? "text-red-500 bg-red-50 dark:bg-red-900/20" 
-                : "text-gray-400 hover:text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+                ? "text-red-500 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/30" 
+                : "text-gray-400 hover:text-red-500"
             )}
             aria-label={isLiked ? "Unlike" : "Like"}
           >
             <Heart className={cn("w-5 h-5", isLiked && "fill-current")} />
-          </button>
+          </Button>
         </div>
-
-        <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2 leading-tight">
+        <CardTitle className="text-xl font-bold leading-tight">
           {paper.title}
-        </h3>
+        </CardTitle>
+      </CardHeader>
 
-        <div className="flex items-center text-sm text-gray-500 dark:text-gray-400 mb-4 space-x-4">
+      <CardContent className="flex-grow">
+        <div className="flex items-center text-sm text-muted-foreground mb-4 space-x-4">
           <div className="flex items-center">
             <Calendar className="w-4 h-4 mr-1" />
             <span>{paper.published_at ? new Date(paper.published_at).toLocaleDateString() : 'Unknown Date'}</span>
@@ -60,34 +66,36 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
           )}
         </div>
 
-        <div className="text-gray-600 dark:text-gray-300 text-sm mb-4 flex-grow">
+        <div className="text-muted-foreground text-sm">
           <p className={cn("transition-all duration-300", isExpanded ? "" : "line-clamp-3")}>
             {paper.abstract}
           </p>
           {paper.abstract && paper.abstract.length > 150 && (
-             <button 
+             <Button 
+               variant="link"
                onClick={toggleAbstract}
-               className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-xs font-medium mt-1 focus:outline-none"
+               className="p-0 h-auto font-medium mt-1"
              >
                {isExpanded ? "Show less" : "Read more"}
-             </button>
+             </Button>
           )}
         </div>
+      </CardContent>
 
-        <div className="mt-auto pt-4 border-t border-gray-100 dark:border-gray-700">
-            {paper.pdf_url && (
+      <CardFooter className="pt-0">
+        {paper.pdf_url && (
+            <Button asChild variant="outline" size="sm" className="w-full">
                 <a 
                     href={paper.pdf_url} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                 >
-                    <ExternalLink className="w-4 h-4 mr-1" />
+                    <ExternalLink className="w-4 h-4 mr-2" />
                     View PDF
                 </a>
-            )}
-        </div>
-      </div>
-    </div>
+            </Button>
+        )}
+      </CardFooter>
+    </Card>
   );
 }

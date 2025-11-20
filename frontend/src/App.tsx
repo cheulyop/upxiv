@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Feed } from './components/Feed'
-import { supabase } from './lib/supabase'
+import { supabase } from '@/lib/supabase'
 
 function App() {
   const [user, setUser] = useState<any>(null);
