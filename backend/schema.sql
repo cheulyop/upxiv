@@ -11,7 +11,7 @@ create table papers (
   updated_at timestamp with time zone,
   pdf_url text,
   category text,
-  embedding vector(1536) -- OpenAI/Gemini embedding dimension
+  embedding vector(4096) -- Upstage Solar Embedding dimension
 );
 
 -- User Profiles (extends Supabase Auth)
@@ -38,6 +38,6 @@ create table research_questions (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references profiles(id) on delete cascade not null,
   question text not null,
-  embedding vector(1536),
+  embedding vector(4096),
   created_at timestamp with time zone default timezone('utc'::text, now())
 );

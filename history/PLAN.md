@@ -44,7 +44,7 @@ Build a web application that recommends new ArXiv papers based on user interests
 - **AI/ML**:
     - **LLM**: Google Gemini Pro (via API).
     - **Document Parsing**: **Upstage Document Parse API**.
-    - **Embeddings**: OpenAI or Gemini Embeddings.
+    - **Embeddings**: **Upstage Solar Embeddings** (Dimension: 4096).
     - **Orchestration**: **Direct API Calls** (No LangChain/LlamaIndex overhead).
 
 ## 5. Architecture
