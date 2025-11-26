@@ -1,4 +1,7 @@
-# ArXiv Recommender System - Project Plan
+# ArXiv Recommender System - Master Plan
+**Date**: 2025-11-20
+**Scope**: Project-wide
+**Status**: In Progress (Session 2 Complete)
 
 ## 1. Project Goal
 Build a web application that recommends new ArXiv papers based on user interests (categories, keywords, research questions) and learns from user feedback (likes/dislikes) to improve recommendations over time.
