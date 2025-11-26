@@ -19,6 +19,10 @@ Refer to `GEMINI.md` for the primary project guidelines, including:
   - **NEVER** overwrite past history files. Create new ones for new plans or summaries.
   - Naming Convention: `TYPE-YYYY-MM-DD-topic.md` (e.g., `PLAN-2025-11-20-api-design.md`).
 
+- **Style**
+  - **No Emojis**: Do not use emojis in documentation files (`.md`).
+  - Keep content professional and direct.
+
 ## Code Style
 
 - **Client**: React + TypeScript + Tailwind CSS. Prefer functional components and hooks.

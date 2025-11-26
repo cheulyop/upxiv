@@ -2,10 +2,10 @@
 
 A personalized research paper recommendation engine that learns from your interests and feedback.
 
-## 🎯 Goal
+## Goal
 Build a web application that keeps researchers up-to-date with the latest ArXiv papers by recommending content based on selected categories, keywords, and specific research questions.
 
-## 🏗️ Architecture
+## Architecture
 
 - **Client**: React (Vite) + Tailwind CSS + Supabase Auth.
 - **Server**: FastAPI (Python) for recommendation logic and data processing.
@@ -15,13 +15,13 @@ Build a web application that keeps researchers up-to-date with the latest ArXiv 
     - **Embeddings**: Upstage Solar Embeddings for semantic search.
 - **Database**: Supabase (PostgreSQL + pgvector).
 
-## 📚 Documentation
+## Documentation
 
 - [**Progress & Status**](docs/PROGRESS.md) — Start here to see where we are.
 - [**Architecture**](docs/ARCHITECTURE.md) — Detailed system modules.
 - [**Usage**](docs/USAGE.md) — Setup and running instructions.
 
-## 🚀 Getting Started
+## Getting Started
 
 See `docs/USAGE.md` (coming soon) for detailed setup instructions.
 

@@ -66,3 +66,6 @@ This project should be documented **strategically and thoroughly**, while stayin
 
 - **Document from the reader’s perspective**
   - Assume a future contributor has no prior context; explain how to run, extend, and reason about the system.
+
+- **Professional Tone**
+  - Avoid using emojis in documentation. Keep the tone professional and concise.

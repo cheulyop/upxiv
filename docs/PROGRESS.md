@@ -1,6 +1,6 @@
 # Project Progress
 
-**Current Status**: 🟢 **Client MVP Complete**
+**Current Status**: **Client MVP Complete**
 The frontend (Client) is functional with a Feed UI, Paper Cards, and basic Supabase authentication integration. The backend (Server) project structure is initialized but lacks the core recommendation API.
 
 **Next Steps**:

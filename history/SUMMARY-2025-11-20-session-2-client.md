@@ -3,7 +3,7 @@
 **Date**: 2025-11-20
 **Status**: Client Functional, UI Built
 
-## 🚀 Accomplishments
+## Accomplishments
 
 ### 1. Client Setup
 - **Framework**: Vite + React + TypeScript initialized.
@@ -30,7 +30,7 @@
 - **Type Safety**: Shared `Paper` interface defined in `src/types.ts`.
 - **Build**: Validated with `npm run build` (0 errors).
 
-## ⏭️ Next Steps (Session 3)
+## Next Steps (Session 3)
 
 The Client is ready. The next session should focus on the **Recommendation Engine**.
 
@@ -43,6 +43,6 @@ The Client is ready. The next session should focus on the **Recommendation Engin
     - Add "Research Question" input.
     - Call `/recommend` API.
 
-## 📂 Key Files
+## Key Files
 - `client/src/components/Feed.tsx`: Main logic.
 - `client/src/lib/supabase.ts`: Client instance.
