@@ -16,7 +16,7 @@
 
 **Rules**:
 - **Atomic commits**: Each commit should do ONE focused thing. Avoid bundling unrelated changes.
-- **Scope** (optional but recommended): Short, component- or area-based name (e.g., `server`, `client`, `venues`, `arb`, `llm`).
+- **Scope** (optional but recommended): Short, component- or area-based name (e.g., `backend`, `frontend`, `scraper`, `rag`, `llm`).
 - **Subject**: Imperative mood ("add" not "added"), no trailing period, keep it concise.
 - **Explicit staging**: **NEVER** use `git add .` or `git add -A`. Always stage specific paths.
 
@@ -29,7 +29,7 @@ This project should be documented **strategically and thoroughly**, while stayin
 ### Directory conventions
 
 - `README.md`
-  - High-level overview, goals, architecture summary, and roadmap for the prediction-market arb engine.
+  - High-level overview, goals, architecture summary, and roadmap for the ArXiv recommender system.
 
 - `history/`
   - Planning/design documents (AI-generated or human).
@@ -40,8 +40,8 @@ This project should be documented **strategically and thoroughly**, while stayin
 - `docs/`
   - Stable user/developer documentation.
   - Examples:
-    - `docs/USAGE.md` — how to configure venues and run the arb engine.
-    - `docs/ARCHITECTURE.md` — modules (venues, LLM layer, arb engine, API).
+    - `docs/USAGE.md` — how to setup the environment, run the scraper, and start the app.
+    - `docs/ARCHITECTURE.md` — modules (data pipeline, recommendation engine, API, frontend).
 
 - `docs/PROGRESS.md`
   - Single central progress summary document.
