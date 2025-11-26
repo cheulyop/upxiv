@@ -5,13 +5,13 @@
 
 ## Phase 1: Project Setup & Infrastructure
 - [ ] Initialize Git repository (already done).
-- [ ] Set up Monorepo structure (or separate folders for `frontend` and `backend`).
-- [ ] Initialize **Vite + React** project (Frontend).
-- [ ] Initialize FastAPI project (Backend) using **uv**.
+- [ ] Set up Monorepo structure (or separate folders for `client` and `server`).
+- [ ] Initialize **Vite + React** project (Client).
+- [ ] Initialize FastAPI project (Server) using **uv**.
 - [ ] Set up **Supabase Project** (or local Supabase via Docker).
 - [ ] Configure Supabase Auth (Google/GitHub providers).
 
-## Phase 2: Backend Core & Data Pipeline
+## Phase 2: Server Core & Data Pipeline
 - [ ] Implement ArXiv Scraper (using `arxiv` python package or RSS).
 - [ ] Integrate **Upstage Document Parse** for PDF processing.
 - [ ] Design Database Schema (Papers, Users, Interactions, Embeddings).
@@ -21,7 +21,7 @@
     - `POST /papers/feedback`: Submit like/dislike.
     - `POST /user/interests`: Update categories/keywords.
 
-## Phase 3: Frontend MVP
+## Phase 3: Client MVP
 - [ ] Build Onboarding Flow (Select Categories, Enter Keywords).
 - [ ] Build Main Feed UI (Card view of papers).
 - [ ] Implement "Like/Dislike" interactions.

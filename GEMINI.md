@@ -16,7 +16,7 @@
 
 **Rules**:
 - **Atomic commits**: Each commit should do ONE focused thing. Avoid bundling unrelated changes.
-- **Scope** (optional but recommended): Short, component- or area-based name (e.g., `backend`, `frontend`, `scraper`, `rag`, `llm`).
+- **Scope** (optional but recommended): Short, component- or area-based name (e.g., `server`, `client`, `scraper`, `rag`, `llm`).
 - **Subject**: Imperative mood ("add" not "added"), no trailing period, keep it concise.
 - **Explicit staging**: **NEVER** use `git add .` or `git add -A`. Always stage specific paths.
 
@@ -35,13 +35,13 @@ This project should be documented **strategically and thoroughly**, while stayin
   - Planning/design documents (AI-generated or human).
   - Use descriptive filenames with timestamp + topic, e.g.:
     - `history/PLAN-2025-11-20-master.md`
-    - `history/SUMMARY-2025-11-20-session-2-frontend.md`
+    - `history/SUMMARY-2025-11-20-session-2-client.md`
 
 - `docs/`
   - Stable user/developer documentation.
   - Examples:
     - `docs/USAGE.md` — how to setup the environment, run the scraper, and start the app.
-    - `docs/ARCHITECTURE.md` — modules (data pipeline, recommendation engine, API, frontend).
+    - `docs/ARCHITECTURE.md` — modules (data pipeline, recommendation engine, API, client).
 
 - `docs/PROGRESS.md`
   - Single central progress summary document.

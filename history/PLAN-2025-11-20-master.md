@@ -33,12 +33,12 @@ Build a web application that recommends new ArXiv papers based on user interests
 - **Slack/Discord Bot**: Push notifications to a team channel.
 
 ## 4. Tech Stack
-- **Frontend**:
+- **Client**:
     - **Framework**: **Vite + React** (SPA).
     - **Styling**: Tailwind CSS v3.
     - **State Management**: React Hooks / Context (Simple MVP).
     - **UI Components**: Custom components with `lucide-react` and `clsx/tailwind-merge` (Shadcn-compatible).
-- **Backend**:
+- **Server**:
     - **Framework**: FastAPI (Python) - For API and Recommendation logic.
     - **Database**:
         - **Supabase** (PostgreSQL): Managed Postgres with **Auth** and **pgvector**.
@@ -50,8 +50,8 @@ Build a web application that recommends new ArXiv papers based on user interests
 ## 5. Architecture
 ```mermaid
 graph TD
-    User[User] -->|Interacts| FE[Vite + React Frontend]
-    FE -->|API Calls| BE[FastAPI Backend]
+    User[User] -->|Interacts| FE[Vite + React Client]
+    FE -->|API Calls| BE[FastAPI Server]
     BE -->|Read/Write| DB[(Postgres + pgvector)]
     BE -->|Scrape| Arxiv[ArXiv API]
     BE -->|Generate| LLM[Gemini API]
@@ -71,19 +71,19 @@ graph TD
 
 ## 6. Implementation Status
 
-- [x] **Session 1: Backend & Data Pipeline**
+- [x] **Session 1: Server & Data Pipeline**
     - [x] Database Schema (Papers, Profiles, Interactions, Vectors).
     - [x] ArXiv Scraper (Python).
     - [x] Embedding Generation (Upstage Solar).
     - [x] Data Ingestion Script.
 
-- [x] **Session 2: Frontend MVP**
+- [x] **Session 2: Client MVP**
     - [x] Vite + React + Tailwind Setup.
     - [x] Feed UI (Paper Cards).
     - [x] Supabase Integration (Auth, Read Papers, Like).
 
 - [ ] **Session 3: Recommendation Engine**
-    - [ ] FastAPI Backend API.
+    - [ ] FastAPI Server API.
     - [ ] Vector Search Implementation.
     - [ ] "Research Question" based recommendations.
-    - [ ] Connect Frontend to Recommendation API.
+    - [ ] Connect Client to Recommendation API.
