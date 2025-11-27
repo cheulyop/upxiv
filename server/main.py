@@ -61,7 +61,7 @@ async def get_feed(
 ):
     try:
         if q:
-            # Vector Search
+            # Hybrid Search (Vector + FTS)
             print(f"Generating embedding for query: {q}")
             query_embedding = embedding_service.generate_embedding(q, model="solar-embedding-1-large-query")
             
@@ -69,7 +69,8 @@ async def get_feed(
                 "match_papers",
                 {
                     "query_embedding": query_embedding,
-                    "match_threshold": 0.25, # Adjusted based on investigation
+                    "query_text": q,
+                    "match_threshold": 0.25,
                     "match_count": limit
                 }
             ).execute()
