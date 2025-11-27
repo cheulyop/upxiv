@@ -49,6 +49,21 @@
   }
 }
 
+@layer utilities {
+  .transform-style-3d {
+    transform-style: preserve-3d;
+  }
+}
+
+@keyframes rotate-cube {
+  0% {
+    transform: rotateX(0deg) rotateY(0deg);
+  }
+  100% {
+    transform: rotateX(360deg) rotateY(360deg);
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
