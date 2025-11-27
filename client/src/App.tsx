@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Feed } from './components/Feed'
 import { supabase } from '@/lib/supabase'
+import { Button } from '@/components/ui/button'
 
 function App() {
   const [user, setUser] = useState<any>(null);
@@ -18,7 +19,6 @@ function App() {
   }, []);
 
   const handleSignIn = async () => {
-    // For hackathon/demo purposes, we'll try Google OAuth first
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -36,38 +36,41 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100">
-      <header className="bg-white dark:bg-gray-800 shadow sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-blue-600 dark:text-blue-400 tracking-tight">
-            ArXiv <span className="text-gray-900 dark:text-white">Recommender</span>
-          </h1>
+    <div className="min-h-screen bg-background text-foreground font-sans antialiased">
+      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex h-14 max-w-screen-2xl items-center justify-between px-4 md:px-6">
+          <div className="flex items-center gap-2 font-bold tracking-tight">
+             <span className="text-xl">ArXiv Recommender</span>
+          </div>
           <div className="flex items-center space-x-4">
              {user ? (
                  <div className="flex items-center gap-4">
-                     <span className="text-sm text-gray-600 dark:text-gray-300 hidden sm:inline">
+                     <span className="text-sm text-muted-foreground hidden sm:inline">
                          {user.email}
                      </span>
-                     <button 
+                     <Button 
+                        variant="ghost"
+                        size="sm"
                         onClick={handleSignOut}
-                        className="text-sm font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 transition"
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
                      >
                          Sign Out
-                     </button>
+                     </Button>
                  </div>
              ) : (
-                 <button 
+                 <Button 
+                    variant="ghost"
+                    size="sm"
                     onClick={handleSignIn}
-                    className="text-sm font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition"
                  >
                      Sign In
-                 </button>
+                 </Button>
              )}
           </div>
         </div>
       </header>
       
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="flex-1">
         <Feed />
       </main>
     </div>

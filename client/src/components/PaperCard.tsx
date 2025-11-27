@@ -26,10 +26,10 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
   };
 
   return (
-    <Card className="flex flex-col h-full hover:shadow-lg transition-shadow duration-300">
-      <CardHeader className="pb-2">
-        <div className="flex justify-between items-start mb-2">
-          <Badge variant="secondary" className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800">
+    <Card className="flex flex-col h-full border border-border shadow-none rounded-xl hover:border-foreground/20 transition-colors bg-card">
+      <CardHeader className="pb-3 pt-5 px-5">
+        <div className="flex justify-between items-start mb-3">
+          <Badge variant="secondary" className="font-normal rounded-md px-2.5 py-0.5">
             {paper.category || 'Uncategorized'}
           </Badge>
           <Button
@@ -37,36 +37,35 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
             size="icon"
             onClick={handleLike}
             className={cn(
-              "rounded-full h-8 w-8",
+              "rounded-full h-8 w-8 hover:bg-secondary",
               isLiked 
-                ? "text-red-500 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/30" 
-                : "text-gray-400 hover:text-red-500"
+                ? "text-red-500 hover:text-red-600" 
+                : "text-muted-foreground hover:text-foreground"
             )}
             aria-label={isLiked ? "Unlike" : "Like"}
           >
-            <Heart className={cn("w-5 h-5", isLiked && "fill-current")} />
+            <Heart className={cn("w-4 h-4", isLiked && "fill-current")} />
           </Button>
         </div>
-        <CardTitle className="text-xl font-bold leading-tight">
+        <CardTitle className="text-xl font-bold leading-tight tracking-tight mb-2">
           {paper.title}
         </CardTitle>
-      </CardHeader>
-
-      <CardContent className="flex-grow">
-        <div className="flex items-center text-sm text-muted-foreground mb-4 space-x-4">
+        <div className="flex items-center text-xs text-muted-foreground space-x-4">
           <div className="flex items-center">
-            <Calendar className="w-4 h-4 mr-1" />
+            <Calendar className="w-3.5 h-3.5 mr-1.5 opacity-70" />
             <span>{paper.published_at ? new Date(paper.published_at).toLocaleDateString() : 'Unknown Date'}</span>
           </div>
           {paper.authors && paper.authors.length > 0 && (
             <div className="flex items-center truncate max-w-[200px]" title={paper.authors.join(', ')}>
-              <User className="w-4 h-4 mr-1 flex-shrink-0" />
+              <User className="w-3.5 h-3.5 mr-1.5 opacity-70 flex-shrink-0" />
               <span className="truncate">{paper.authors[0]} {paper.authors.length > 1 && `+ ${paper.authors.length - 1} others`}</span>
             </div>
           )}
         </div>
+      </CardHeader>
 
-        <div className="text-muted-foreground text-sm">
+      <CardContent className="flex-grow px-5 pb-2">
+        <div className="text-muted-foreground text-sm leading-relaxed">
           <p className={cn("transition-all duration-300", isExpanded ? "" : "line-clamp-3")}>
             {paper.abstract}
           </p>
@@ -74,7 +73,7 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
              <Button 
                variant="link"
                onClick={toggleAbstract}
-               className="p-0 h-auto font-medium mt-1"
+               className="p-0 h-auto font-medium mt-2 text-foreground/80 hover:text-foreground"
              >
                {isExpanded ? "Show less" : "Read more"}
              </Button>
@@ -82,9 +81,9 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
         </div>
       </CardContent>
 
-      <CardFooter className="pt-0">
+      <CardFooter className="px-5 pb-5 pt-4">
         {paper.pdf_url && (
-            <Button asChild variant="outline" size="sm" className="w-full">
+            <Button asChild variant="outline" size="sm" className="w-full rounded-lg border-border hover:bg-secondary hover:text-foreground font-medium">
                 <a 
                     href={paper.pdf_url} 
                     target="_blank" 

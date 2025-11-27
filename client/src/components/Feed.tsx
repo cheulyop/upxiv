@@ -2,6 +2,9 @@ import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Paper } from '../types';
 import { PaperCard } from './PaperCard';
+import AnimatedCube from './AnimatedCube';
+import { Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const API_URL = 'http://localhost:8000';
 
@@ -135,55 +138,84 @@ export function Feed() {
   };
 
   return (
-    <div className="space-y-6">
-        {/* Search Bar */}
-        <div className="flex justify-center pt-6">
-            <form onSubmit={handleSearch} className="w-full max-w-2xl flex gap-2">
-                <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search for papers (e.g., 'transformer attention')..."
-                    className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white"
-                />
-                <button 
-                    type="submit"
-                    className="px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition"
-                    disabled={loading}
-                >
-                    {loading ? 'Searching...' : 'Search'}
-                </button>
-            </form>
+    <div className="space-y-12 pb-12">
+        {/* Hero Section */}
+        <div className="relative overflow-hidden bg-background pt-16 md:pt-24 lg:pt-32 pb-8">
+            <div className="container px-4 md:px-6 relative z-10">
+                <div className="grid gap-12 lg:grid-cols-2 lg:gap-8 items-center">
+                    <div className="flex flex-col justify-center space-y-8">
+                        <div className="space-y-4">
+                            <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl xl:text-6xl/none bg-clip-text text-transparent bg-gradient-to-r from-foreground to-foreground/70">
+                                Learn Research Papers
+                            </h1>
+                            <p className="max-w-[600px] text-muted-foreground md:text-xl leading-relaxed">
+                                Curated ArXiv papers powered by AI. Discover, read, and track the latest research in machine learning and computer science.
+                            </p>
+                        </div>
+                        
+                        {/* Search Bar - Moved inside Hero */}
+                        <form onSubmit={handleSearch} className="w-full max-w-lg flex items-center gap-2 relative">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search papers (e.g., 'transformer attention')..."
+                                className="flex-1 pl-10 pr-4 py-3 h-12 bg-background border border-border rounded-xl focus:ring-2 focus:ring-ring focus:outline-none transition-all shadow-sm hover:border-foreground/20"
+                            />
+                            <Button 
+                                type="submit"
+                                size="lg"
+                                className="h-12 px-6 rounded-xl font-medium"
+                                disabled={loading}
+                            >
+                                {loading ? '...' : 'Search'}
+                            </Button>
+                        </form>
+                    </div>
+                    
+                    {/* Animated Cube */}
+                    <div className="flex justify-center lg:justify-end items-center py-12 lg:py-0">
+                        <AnimatedCube />
+                    </div>
+                </div>
+            </div>
+            
+            {/* Background elements if needed, kept simple for now */}
         </div>
 
         {/* Error State */}
         {error && (
-            <div className="text-center text-red-500 p-8 bg-red-50 rounded-lg mx-auto max-w-2xl">
-                <p>Error: {error}</p>
-                <button 
-                    onClick={() => fetchPapers(searchQuery)}
-                    className="mt-4 px-4 py-2 bg-red-100 text-red-700 rounded hover:bg-red-200 transition"
-                >
-                    Retry
-                </button>
+            <div className="container px-4">
+                <div className="text-center text-red-500 p-8 bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-900 rounded-xl mx-auto max-w-2xl">
+                    <p className="font-medium">Error: {error}</p>
+                    <Button 
+                        onClick={() => fetchPapers(searchQuery)}
+                        variant="outline"
+                        className="mt-4 border-red-200 text-red-700 hover:bg-red-100 hover:text-red-900"
+                    >
+                        Retry
+                    </Button>
+                </div>
             </div>
         )}
 
         {/* Loading State (Initial) */}
         {loading && papers.length === 0 && (
             <div className="flex justify-center items-center h-64">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
             </div>
         )}
 
         {/* Results */}
         {!loading && papers.length === 0 && !error && (
-            <div className="text-center text-gray-500 p-12">
-                No papers found. {searchQuery ? "Try a different query." : "Run the ingestion script to add some data!"}
+            <div className="container px-4 text-center text-muted-foreground p-12 bg-muted/30 rounded-xl border border-border border-dashed mx-auto max-w-4xl">
+                <p className="text-lg">No papers found.</p>
+                <p className="text-sm mt-2">{searchQuery ? "Try a different query." : "Run the ingestion script to add some data!"}</p>
             </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+        <div className="container px-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {papers.map((paper) => (
                 <PaperCard 
                     key={paper.id} 
