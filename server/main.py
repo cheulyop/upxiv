@@ -69,7 +69,7 @@ async def get_feed(
                 "match_papers",
                 {
                     "query_embedding": query_embedding,
-                    "match_threshold": 0.5, # Adjust threshold as needed
+                    "match_threshold": 0.25, # Adjusted based on investigation
                     "match_count": limit
                 }
             ).execute()
