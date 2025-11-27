@@ -1,5 +1,23 @@
-from fastapi import FastAPI
+import os
+from typing import List, Optional
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from dotenv import load_dotenv
+from supabase import create_client, Client
+from embeddings import EmbeddingService
+
+load_dotenv()
+
+# Initialize Supabase and Embedding Service
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+
+if not SUPABASE_URL or not SUPABASE_KEY:
+    raise ValueError("SUPABASE_URL and SUPABASE_KEY must be set in .env")
+
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+embedding_service = EmbeddingService()
 
 app = FastAPI()
 
@@ -11,6 +29,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Pydantic Models
+class Paper(BaseModel):
+    id: str
+    title: str
+    abstract: str
+    authors: List[str]
+    published_at: str
+    pdf_url: str
+    category: str
+    similarity: Optional[float] = None
+
+class FeedbackRequest(BaseModel):
+    user_id: str
+    paper_id: str
+    liked: bool
+
 @app.get("/")
 def read_root():
     return {"message": "Welcome to ArXiv Recommender API"}
@@ -18,3 +52,64 @@ def read_root():
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+@app.get("/papers/feed", response_model=List[Paper])
+async def get_feed(
+    q: Optional[str] = Query(None, description="Search query"),
+    category: Optional[str] = Query(None, description="Filter by category"),
+    limit: int = 10
+):
+    try:
+        if q:
+            # Vector Search
+            print(f"Generating embedding for query: {q}")
+            query_embedding = embedding_service.generate_embedding(q, model="solar-embedding-1-large-query")
+            
+            response = supabase.rpc(
+                "match_papers",
+                {
+                    "query_embedding": query_embedding,
+                    "match_threshold": 0.5, # Adjust threshold as needed
+                    "match_count": limit
+                }
+            ).execute()
+            
+            papers = response.data
+        else:
+            # Standard Fetch (Latest)
+            query_builder = supabase.table("papers").select("*").order("published_at", desc=True).limit(limit)
+            
+            if category:
+                query_builder = query_builder.eq("category", category)
+                
+            response = query_builder.execute()
+            papers = response.data
+
+        # Map to Pydantic model (Supabase returns dicts)
+        return papers
+        
+    except Exception as e:
+        print(f"Error fetching feed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/papers/feedback")
+async def submit_feedback(feedback: FeedbackRequest):
+    try:
+        # Check if interaction exists
+        existing = supabase.table("interactions").select("*").eq("user_id", feedback.user_id).eq("paper_id", feedback.paper_id).execute()
+        
+        if existing.data:
+            # Update
+            response = supabase.table("interactions").update({"liked": feedback.liked}).eq("id", existing.data[0]['id']).execute()
+        else:
+            # Insert
+            response = supabase.table("interactions").insert({
+                "user_id": feedback.user_id,
+                "paper_id": feedback.paper_id,
+                "liked": feedback.liked
+            }).execute()
+            
+        return {"status": "success", "data": response.data}
+    except Exception as e:
+        print(f"Error submitting feedback: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
