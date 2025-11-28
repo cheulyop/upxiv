@@ -25,7 +25,7 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
   const observerTarget = useRef<HTMLDivElement>(null);
 
   // Debounce ref for search
-  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fetchPapers = useCallback(async (offsetArg: number, isReset: boolean = false) => {
     try {
