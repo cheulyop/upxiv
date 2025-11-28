@@ -1,24 +1,23 @@
 # Project Progress
 
-**Current Status**: **Client Visual Refresh & Optimization**
-We have refactored the frontend visual components to be more responsive and thematically consistent.
-- **Client**: Replaced the 2D concentric circle animation with a responsive, CSS-optimized `AnimatedCube` (rendering nested 3D tetrahedrons).
-- **Styling**: Standardized on Slate Theme with Tailwind/CSS variables for cleaner maintainability.
-- **Backend**: Hybrid Search (Vector + Full Text) is stable.
+**Current Status**: **Client Architecture & Visual Overhaul**
+We have transitioned the client to a scalable 3-page architecture using `react-router-dom` and applied a clean "CryptoCourse" visual style.
+- **Architecture**: Implemented `RootLayout` with persistent Sidebar and Global Chat Bubble.
+- **Routing**: Set up `/` (Home), `/library`, and `/paper/:id` (Workspace) routes.
+- **Visuals**: Refactored `Feed` and `PaperCard` for a denser, cleaner aesthetic.
+- **Components**: Made `AnimatedCube` flexible; moved Search Input to Feed header.
+- **Backend**: Added `/papers/categories` endpoint to support dynamic filtering.
 
 **Next Steps**:
-1.  **AI Chat**: Implement RAG-based chat interface.
-2.  **Refine Question Agent**: Implement the agent flow.
-3.  **Backlog**:
-    - **Index Paper Content**: Populate the new `content` column in `papers` with full text from PDFs to improve FTS accuracy.
-    - **Library View**: Build the saved papers UI.
-    - **Daily Digest**: Implement daily summary logic.
-    - **Recommendation Improvements**: Implement personalization based on user feedback.
+1.  **Workspace View**: Scaffold the split-screen PDF + Chat interface.
+2.  **Library View**: Implement the list view for saved papers.
+3.  **AI Chat**: Implement RAG-based chat interface.
 
 ---
 
 ## History Summary
 
+- **2025-11-28**: [Client Architecture Refactor](../history/SUMMARY-2025-11-28-client-architecture.md) — Implemented 3-page router architecture, Global Sidebar, and "CryptoCourse" visual style.
 - **2025-11-28**: [Client Refactor & Animation](../history/SUMMARY-2025-11-28-client-refactor.md) — Implemented Slate theme, redesigned Feed/PaperCard, and created optimized 3D Nested Tetrahedron animation.
 - **2025-11-27**: [Hybrid Search & RRF](../history/SUMMARY-2025-11-27-hybrid-search.md) — Implemented Hybrid Search using Postgres FTS and Reciprocal Rank Fusion. Added `content` column for future full-text indexing.
 - **2025-11-27**: [Database Recovery & Security](../history/SUMMARY-2025-11-27-database-recovery.md) — Created new project `ews-hackathon`, enabled RLS via migration `20251127000000_enable_rls.sql`, and ingested 10 papers.
