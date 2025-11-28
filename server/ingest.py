@@ -20,12 +20,12 @@ scraper = ArxivScraper()
 embedding_service = EmbeddingService()
 
 async def ingest_papers(category: str = "cs.AI", max_results: int = 10):
-    print(f"🚀 Starting ingestion for {category}...")
+    print(f"Starting ingestion for {category}...")
     
     # 1. Fetch Papers
-    print("📥 Fetching papers from ArXiv...")
+    print("Fetching papers from ArXiv...")
     papers = scraper.fetch_papers(f"cat:{category}", max_results=max_results)
-    print(f"✅ Fetched {len(papers)} papers.")
+    print(f"Fetched {len(papers)} papers.")
 
     if not papers:
         return
@@ -53,25 +53,35 @@ async def ingest_papers(category: str = "cs.AI", max_results: int = 10):
         })
 
     # 3. Generate Embeddings
-    print("🧠 Generating embeddings...")
+    print("Generating embeddings...")
     try:
         embeddings = embedding_service.generate_embeddings(texts_to_embed)
         
         for i, record in enumerate(records):
             record["embedding"] = embeddings[i]
             
-        print("✅ Embeddings generated.")
+        print("Embeddings generated.")
     except Exception as e:
-        print(f"❌ Error generating embeddings: {e}")
+        print(f"Error generating embeddings: {e}")
         return
 
     # 4. Upsert to Supabase
-    print("mw Saving to Supabase...")
+    print("Saving to Supabase...")
     try:
-        data, count = supabase.table("papers").upsert(records).execute()
-        print(f"✅ Successfully saved {len(data[1])} papers.")
+        # Note: Upsert handles duplicates. Overlap between categories is common.
+        data = supabase.table("papers").upsert(records).execute()
+        
+        # Check if data.data is list or dict (depends on client version)
+        saved_papers = data.data if hasattr(data, 'data') else data[1]
+        
+        print(f"Batch complete. Upserted {len(saved_papers)} papers.")
+        print("   (Note: Total count in DB may be less than sum of batches due to category overlap)")
+        
+        for p in saved_papers:
+            print(f"   - [{p['id']}] {p['title'][:60]}...")
+            
     except Exception as e:
-        print(f"❌ Error saving to Supabase: {e}")
+        print(f"Error saving to Supabase: {e}")
 
 if __name__ == "__main__":
     # Run async main

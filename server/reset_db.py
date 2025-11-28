@@ -26,15 +26,15 @@ async def reset_database():
     try:
         # Delete interactions first (depends on papers)
         supabase.table("interactions").delete().neq("id", "00000000-0000-0000-0000-000000000000").execute()
-        print("✓ Interactions cleared")
+        print("Interactions cleared")
 
         # Delete chunks (depends on papers)
         supabase.table("paper_chunks").delete().neq("id", "00000000-0000-0000-0000-000000000000").execute()
-        print("✓ Paper chunks cleared")
+        print("Paper chunks cleared")
 
         # Delete papers
         supabase.table("papers").delete().neq("id", "EMPTY").execute()
-        print("✓ Papers cleared")
+        print("Papers cleared")
 
         print("\nDatabase reset complete.")
         
