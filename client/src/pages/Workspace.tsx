@@ -99,7 +99,12 @@ export default function Workspace() {
         }
     };
 
-    if (loading) return <div className="flex h-screen items-center justify-center">Loading Workspace...</div>;
+    if (loading) return (
+        <div className="flex flex-col h-screen items-center justify-center gap-4">
+            <AnimatedCube className="w-16 h-16" />
+            <div className="text-muted-foreground animate-pulse">Loading Workspace...</div>
+        </div>
+    );
     if (!paper) return <div className="flex h-screen items-center justify-center">Paper not found</div>;
 
     // Transform generic PDF URL to embeddable version if needed (ArXiv specific)
