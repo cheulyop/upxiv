@@ -13,6 +13,11 @@ We have transitioned the client to a scalable 3-page architecture using `react-r
 2.  **Library View**: Implement the list view for saved papers.
 3.  **AI Chat**: Implement RAG-based chat interface.
 
+**Backlog**:
+- **Index Paper Content**: Populate the new `content` column in `papers` with full text from PDFs to improve FTS accuracy.
+- **Daily Digest**: Implement daily summary logic.
+- **Recommendation Improvements**: Implement personalization based on user feedback.
+
 ---
 
 ## History Summary
