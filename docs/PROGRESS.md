@@ -18,6 +18,7 @@ We implemented the full authentication flow, user library, and persistent chat h
 
 ## History Summary
 
+- **2025-11-29**: [User Profile Trigger Fix](../history/SUMMARY-2025-11-29-user-profile-trigger.md) — Fixed foreign key issues by auto-creating profiles on signup.
 - **2025-11-29**: [Google Sign-In & Build Fixes](../history/SUMMARY-2025-11-29-google-signin.md) — Added Google OAuth and fixed production build errors.
 - **2025-11-29**: [User Identity & History](../history/SUMMARY-2025-11-29-user-identity.md) — Implemented Auth, Library, and Chat History persistence.
 - **2025-11-28**: [Last Updated Indicator](../history/SUMMARY-2025-11-28-last-checked.md) — Implemented system status tracking and UI indicator.
