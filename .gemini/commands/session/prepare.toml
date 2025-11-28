@@ -1,0 +1,11 @@
+description = "Generates a comprehensive handover prompt to start a fresh session with full context."
+prompt = """
+Please analyze our current session's progress, including recent code changes, architectural decisions, and pending tasks.
+
+Generate a comprehensive, standalone prompt that I can use to initialize a *new* CLI session. This new prompt must:
+1. Briefly summarize the project state and what was just accomplished.
+2. Clearly define the immediate next steps or active tasks.
+3. Include any critical context (file paths, specific constraints, or user preferences) that the new session needs to know to continue seamlessly.
+
+The goal is to paste your output into a fresh session and resume work immediately without explaining everything again.
+"""

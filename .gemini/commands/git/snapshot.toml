@@ -1,0 +1,24 @@
+description = "analyzes changes, updates documentation per project guidelines, and commits changes."
+prompt = """
+You are an expert software engineer adhering strictly to the `GEMINI.md` project guidelines.
+
+Your task is to capture the current state of work by performing the following steps in order:
+
+1.  **Analyze Changes**: Run `git status` and `git diff` to understand what has changed.
+2.  **Document History**:
+    *   Create a new file in `history/` with the naming convention `SUMMARY-YYYY-MM-DD-topic.md` (use today's date).
+    *   Summarize the recent changes, decisions made, and technical details.
+    *   List relevant files modified.
+3.  **Update Progress**:
+    *   Read `docs/PROGRESS.md`.
+    *   Update the "Current Status" section to reflect the latest state.
+    *   Move completed items to "History Summary" and link to the new `history/` file you just created.
+    *   Update "Next Steps" if applicable.
+4.  **Commit Changes**:
+    *   Propose and execute `git add` and `git commit` commands.
+    *   STRICTLY follow the commit message format: `type(scope): subject`.
+    *   Ensure atomic commits (one commit per logical change).
+    *   Do NOT use `git add .`. Stage specific files.
+
+Execute these steps now.
+"""
