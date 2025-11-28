@@ -1,11 +1,10 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, MessageSquare, Globe, Send, Paperclip } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Globe, Send } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import type { Paper } from '@/types';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { supabase } from '@/lib/supabase';
+import AnimatedCube from '@/components/AnimatedCube';
 
 export default function Workspace() {
     const { id } = useParams();
@@ -178,7 +177,52 @@ export default function Workspace() {
                                     ? 'bg-primary text-primary-foreground rounded-br-none' 
                                     : 'bg-muted text-foreground rounded-bl-none'
                             }`}>
-                                {msg.text}
+                                {msg.role === 'ai' && !msg.text ? (
+                                    <div className="flex items-center gap-3 py-1">
+                                        <AnimatedCube className="w-8 h-8 min-h-0" />
+                                        <span className="text-muted-foreground animate-pulse">Thinking...</span>
+                                    </div>
+                                ) : (
+                                    <ReactMarkdown
+                                        remarkPlugins={[remarkGfm]}
+                                        components={{
+                                            p: ({children}) => <p className="mb-2 last:mb-0">{children}</p>,
+                                            ul: ({children}) => <ul className="list-disc pl-4 mb-2 last:mb-0">{children}</ul>,
+                                            ol: ({children}) => <ol className="list-decimal pl-4 mb-2 last:mb-0">{children}</ol>,
+                                            li: ({children}) => <li className="mb-1">{children}</li>,
+                                            a: ({href, children}) => (
+                                                <a 
+                                                    href={href} 
+                                                    target="_blank" 
+                                                    rel="noopener noreferrer" 
+                                                    className="underline underline-offset-2 hover:opacity-80"
+                                                >
+                                                    {children}
+                                                </a>
+                                            ),
+                                            code: ({node, inline, className, children, ...props}: any) => {
+                                                return !inline ? (
+                                                    <pre className="bg-black/10 p-2 rounded-md overflow-x-auto mb-2 last:mb-0 text-xs">
+                                                        <code className={className} {...props}>
+                                                            {children}
+                                                        </code>
+                                                    </pre>
+                                                ) : (
+                                                    <code className="bg-black/10 px-1 py-0.5 rounded text-xs font-mono" {...props}>
+                                                        {children}
+                                                    </code>
+                                                );
+                                            },
+                                            blockquote: ({children}) => (
+                                                <blockquote className="border-l-2 border-primary/50 pl-4 italic mb-2">
+                                                    {children}
+                                                </blockquote>
+                                            ),
+                                        }}
+                                    >
+                                        {msg.text}
+                                    </ReactMarkdown>
+                                )}
                             </div>
                         </div>
                     ))}
