@@ -104,27 +104,88 @@ class DocumentProcessor:
                 "metadata": doc.metadata
             }
             for doc in final_chunks
+            if doc.page_content and doc.page_content.strip()
         ]
 
     async def embed_texts(self, texts: List[str]) -> List[List[float]]:
         """
         Generates embeddings for a batch of texts using Solar API (Async).
+        Processes in batches to avoid payload limits or timeouts.
         """
         if not texts:
             return []
             
+        BATCH_SIZE = 10
+        all_embeddings = []
+        
         try:
-            # Clean texts
-            clean_texts = [t.replace("\n", " ") for t in texts]
-            
-            response = await self.aclient.embeddings.create(
-                input=clean_texts,
-                model="solar-embedding-1-large-passage"
-            )
-            return [data.embedding for data in response.data]
+            for i in range(0, len(texts), BATCH_SIZE):
+                batch_texts = texts[i : i + BATCH_SIZE]
+                
+                # Clean texts: remove newlines. 
+                # Note: We assume upstream caller (create_and_save_chunks) has filtered out empty strings.
+                clean_texts = [t.replace("\n", " ") for t in batch_texts]
+                
+                try:
+                    response = await self.aclient.embeddings.create(
+                        input=clean_texts,
+                        model="solar-embedding-1-large-passage"
+                    )
+                    all_embeddings.extend([data.embedding for data in response.data])
+                except Exception as batch_err:
+                    print(f"Embedding Error in batch {i//BATCH_SIZE}: {batch_err}")
+                    print(f"FAILED BATCH CONTENT: {clean_texts}")
+                    # If one batch fails, we can't maintain alignment, so fail the whole process
+                    return []
+                    
+            return all_embeddings
+
         except Exception as e:
-            print(f"Embedding Error: {e}")
+            print(f"Embedding Error (General): {e}")
             return []
+
+    async def create_and_save_chunks(self, paper_id: str, full_text: str, supabase_client) -> bool:
+        """
+        Splits full_text into chunks, embeds them, and saves to Supabase.
+        Returns True if successful, False otherwise.
+        """
+        try:
+            raw_chunks = self.chunk_markdown(full_text)
+            if not raw_chunks:
+                print(f"[{paper_id}] No chunks generated from text.")
+                return False
+
+            # Strict Filter: ensure no empty/whitespace-only content
+            chunks = [c for c in raw_chunks if c['content'] and c['content'].strip()]
+            
+            if not chunks:
+                 print(f"[{paper_id}] All chunks were empty after filtering.")
+                 return False
+
+            chunk_texts = [c['content'] for c in chunks]
+            embeddings = await self.embed_texts(chunk_texts)
+            
+            if len(embeddings) != len(chunks):
+                print(f"[{paper_id}] Mismatch between chunks ({len(chunks)}) and embeddings ({len(embeddings)}).")
+                return False
+
+            chunk_records = []
+            for i, chunk in enumerate(chunks):
+                chunk_records.append({
+                    "paper_id": paper_id,
+                    "content": chunk['content'],
+                    "metadata": chunk['metadata'],
+                    "embedding": embeddings[i],
+                    "chunk_index": i
+                })
+            
+            supabase_client.table("paper_chunks").insert(chunk_records).execute()
+            print(f"[{paper_id}] Ingested {len(chunk_records)} chunks.")
+            return True
+
+        except Exception as e:
+            print(f"[{paper_id}] Error in chunking/embedding: {e}")
+            return False
 
     async def process_and_save(self, paper_id: str, pdf_url: str, supabase_client) -> Optional[str]:
         """
@@ -152,29 +213,8 @@ class DocumentProcessor:
             print(f"[{paper_id}] DB Error saving full_text: {e}")
             return None
 
-        # 4. Chunk & Embed (Fire and forget? No, let's wait for safety in MVP)
-        try:
-            chunks = self.chunk_markdown(full_text)
-            if chunks:
-                chunk_texts = [c['content'] for c in chunks]
-                embeddings = await self.embed_texts(chunk_texts)
-                
-                if len(embeddings) == len(chunks):
-                    chunk_records = []
-                    for i, chunk in enumerate(chunks):
-                        chunk_records.append({
-                            "paper_id": paper_id,
-                            "content": chunk['content'],
-                            "metadata": chunk['metadata'],
-                            "embedding": embeddings[i],
-                            "chunk_index": i
-                        })
-                    
-                    supabase_client.table("paper_chunks").insert(chunk_records).execute()
-                    print(f"[{paper_id}] Ingested {len(chunk_records)} chunks.")
-        except Exception as e:
-            print(f"[{paper_id}] Error in chunking/embedding: {e}")
-            # We don't fail the whole request if chunking fails, as we have full_text
+        # 4. Chunk & Embed (Extracted)
+        await self.create_and_save_chunks(paper_id, full_text, supabase_client)
             
         return full_text
 

@@ -1,0 +1,120 @@
+import asyncio
+from typing import Optional
+from supabase import Client
+from ingest_engine import IngestionEngine
+from scraper import ArxivScraper
+from processor import DocumentProcessor
+
+class Scheduler:
+    def __init__(self, supabase: Client, ingestion_engine: IngestionEngine, scraper: ArxivScraper, doc_processor: DocumentProcessor):
+        self.supabase = supabase
+        self.ingestion_engine = ingestion_engine
+        self.scraper = scraper
+        self.doc_processor = doc_processor
+        self.running = False
+        self.task = None
+        self.interval_minutes = 60  # Default 1 hour
+
+    async def start(self):
+        if self.running:
+            return
+        self.running = True
+        
+        # Recover any pending/stuck papers from DB (e.g. from previous crash/restart)
+        await self.recover_pending_jobs()
+        
+        self.task = asyncio.create_task(self.loop())
+        print("Scheduler started.")
+
+    async def recover_pending_jobs(self):
+        """
+        Refills the queue with papers that are in DB but not yet ingested.
+        """
+        print("Scheduler: Checking for pending/stuck jobs...")
+        try:
+            # Fetch papers where is_ingested is false (or null)
+            # Limit to 50 to prevent flooding on startup
+            res = self.supabase.table("papers").select("id, pdf_url, title").is_("is_ingested", "false").order("published_at", desc=True).limit(50).execute()
+            
+            papers = res.data
+            if not papers:
+                print("Scheduler: No pending jobs found.")
+                return
+
+            print(f"Scheduler: Found {len(papers)} pending papers. Re-queuing...")
+            for paper in papers:
+                await self.ingestion_engine.add_job(paper)
+                
+        except Exception as e:
+            print(f"Scheduler: Error recovering jobs: {e}")
+
+    async def stop(self):
+        self.running = False
+        if self.task:
+            self.task.cancel()
+            try:
+                await self.task
+            except asyncio.CancelledError:
+                pass
+        print("Scheduler stopped.")
+
+    async def loop(self):
+        while self.running:
+            try:
+                print("Scheduler: Starting periodic fetch...")
+                # Run the fetch task
+                await self.run_fetch_job()
+                print(f"Scheduler: Job finished. Sleeping for {self.interval_minutes} minutes.")
+            except Exception as e:
+                print(f"Scheduler Error: {e}")
+            
+            # Sleep
+            await asyncio.sleep(self.interval_minutes * 60)
+
+    async def run_fetch_job(self, category="cs.AI", limit=20):
+        """
+        Fetches latest papers and queues them.
+        """
+        try:
+            loop = asyncio.get_event_loop()
+            papers = await loop.run_in_executor(None, lambda: self.scraper.fetch_papers(f"cat:{category}", max_results=limit))
+            
+            if not papers:
+                print("Scheduler: No papers found.")
+                return
+
+            records = []
+            texts = []
+            for paper in papers:
+                records.append({
+                    "id": paper["id"],
+                    "title": paper["title"],
+                    "abstract": paper["abstract"],
+                    "authors": paper["authors"],
+                    "published_at": paper["published_at"].isoformat(),
+                    "updated_at": paper["updated_at"].isoformat(),
+                    "pdf_url": paper["pdf_url"],
+                    "category": paper["category"],
+                })
+                texts.append(f"{paper['title']}\n\n{paper['abstract']}")
+
+            # Upsert Metadata
+            try:
+                # Reuse embedder
+                embeddings = await self.doc_processor.embed_texts(texts)
+                for i, record in enumerate(records):
+                    if i < len(embeddings):
+                        record['embedding'] = embeddings[i]
+                
+                self.supabase.table("papers").upsert(records).execute()
+                print(f"Scheduler: Upserted {len(records)} papers.")
+                
+                # Queue for ingestion
+                for paper in papers:
+                    await self.ingestion_engine.add_job(paper)
+                    
+            except Exception as e:
+                print(f"Scheduler: DB/Embedding Error: {e}")
+
+        except Exception as e:
+            print(f"Scheduler: Job Execution Error: {e}")
