@@ -1,23 +1,23 @@
 # Project Progress
 
-**Current Status**: **Robust Ingestion Architecture**
-We have successfully implemented a resilient, automated ingestion pipeline that ensures high availability of data for RAG.
-- **Automation**: Background scheduler fetches and indexes papers automatically.
-- **Resiliency**: Server restarts automatically recover pending jobs.
-- **Search**: Two-layered search (Abstracts + Chunks) ensures immediate discoverability.
+**Current Status**: **Multi-Category & Infinite Scroll**
+We have enhanced the application's breadth and usability by supporting multiple research categories and implementing infinite scroll for the feed.
+- **Data**: Broadened ingestion scope to 5 major AI categories with full tagging support.
+- **UX**: Implemented infinite scroll for seamless browsing.
+- **Search**: Upgraded backend to support offset-based pagination.
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
-2.  **Testing**: Verify concurrency limits under load.
+2.  **Recommendation Engine**: Start working on personalized recommendations based on user history.
 
 **Backlog**:
 - **Daily Digest**: Implement daily summary logic.
-- **Recommendation Improvements**: Implement personalization based on user feedback.
 
 ---
 
 ## History Summary
 
+- **2025-11-28**: [Multi-Category & Infinite Scroll](../history/SUMMARY-2025-11-28-multi-category-scroll.md) — Implemented support for multiple categories, broadened ingestion scope, and added infinite scroll pagination.
 - **2025-11-28**: [Robust Ingestion & Scheduler](../history/SUMMARY-2025-11-28-robust-ingestion.md) — Implemented async Ingestion Engine, Scheduler with recovery, and UI status indicators.
 - **2025-11-28**: [Lazy Ingestion & Pipeline Refinements](../history/SUMMARY-2025-11-28-lazy-ingestion.md) — Implemented on-demand deep ingestion logic and refined DB schema for large embeddings.
 - **2025-11-28**: [Robust Data Pipeline & Deep RAG](../history/SUMMARY-2025-11-28-data-pipeline.md) — Implemented Upstage Document Parse, intelligent chunking, and async ingestion engine.
