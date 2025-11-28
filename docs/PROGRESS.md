@@ -21,6 +21,7 @@ We have integrated **Upstage Solar Pro** into the Workspace Chat.
 
 ## History Summary
 
+- **2025-11-28**: [Robust Data Pipeline & Deep RAG](../history/SUMMARY-2025-11-28-data-pipeline.md) — Implemented Upstage Document Parse, intelligent chunking, and async ingestion engine.
 - **2025-11-28**: [AI Chat Integration](../history/SUMMARY-2025-11-28-ai-chat-integration.md) — Integrated Upstage Solar Pro for streaming chat with RAG support.
 - **2025-11-28**: [Workspace & Library Implementation](../history/SUMMARY-2025-11-28-workspace-library.md) — Implemented Split-Screen Workspace, Library Table View, and supporting backend endpoints.
 - **2025-11-28**: [Client Architecture Refactor](../history/SUMMARY-2025-11-28-client-architecture.md) — Implemented 3-page router architecture, Global Sidebar, and "CryptoCourse" visual style.

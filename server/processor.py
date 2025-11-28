@@ -1,0 +1,145 @@
+import os
+import aiohttp
+import asyncio
+from typing import List, Dict, Optional
+from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
+from openai import AsyncOpenAI
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class DocumentProcessor:
+    def __init__(self):
+        self.upstage_api_key = os.getenv("UPSTAGE_API_KEY")
+        if not self.upstage_api_key:
+            raise ValueError("UPSTAGE_API_KEY is not set")
+            
+        # Async OpenAI client for Embeddings
+        self.aclient = AsyncOpenAI(
+            api_key=self.upstage_api_key,
+            base_url="https://api.upstage.ai/v1/solar"
+        )
+        
+        # Document Parse Endpoint
+        self.parse_url = "https://api.upstage.ai/v1/document-ai/document-parse"
+
+    async def download_pdf(self, url: str) -> Optional[bytes]:
+        """Downloads PDF content asynchronously."""
+        # Convert arxiv abstract URL to PDF URL if needed
+        if "arxiv.org/abs/" in url:
+            url = url.replace("arxiv.org/abs/", "arxiv.org/pdf/") + ".pdf"
+            
+        async with aiohttp.ClientSession() as session:
+            try:
+                async with session.get(url) as response:
+                    if response.status == 200:
+                        return await response.read()
+                    else:
+                        print(f"Failed to download PDF {url}: Status {response.status}")
+                        return None
+            except Exception as e:
+                print(f"Error downloading PDF {url}: {e}")
+                return None
+
+    async def parse_with_upstage(self, file_content: bytes, filename: str = "paper.pdf") -> str:
+        """
+        Sends PDF bytes to Upstage Document Parse API and returns Markdown.
+        """
+        headers = {"Authorization": f"Bearer {self.upstage_api_key}"}
+        
+        # Determine strict or plain based on preference. 
+        # For papers, we might want to capture tables well.
+        
+        data = aiohttp.FormData()
+        data.add_field('document', file_content, filename=filename, content_type='application/pdf')
+        # data.add_field('ocr', 'force') # Optional: force OCR if needed
+        data.add_field('output_format', 'markdown') 
+
+        async with aiohttp.ClientSession() as session:
+            try:
+                async with session.post(self.parse_url, headers=headers, data=data) as response:
+                    if response.status == 200:
+                        result = await response.json()
+                        return result.get('content', {}).get('markdown', '')
+                    else:
+                        err_text = await response.text()
+                        print(f"Upstage DP Error {response.status}: {err_text}")
+                        return ""
+            except Exception as e:
+                print(f"Error parsing document: {e}")
+                return ""
+
+    def chunk_markdown(self, markdown_text: str) -> List[Dict]:
+        """
+        Splits markdown into meaningful chunks using headers.
+        Returns list of {"content": str, "metadata": dict}
+        """
+        if not markdown_text:
+            return []
+
+        # 1. Split by Headers (H1, H2, H3)
+        headers_to_split_on = [
+            ("#", "h1"),
+            ("##", "h2"),
+            ("###", "h3"),
+        ]
+        
+        markdown_splitter = MarkdownHeaderTextSplitter(headers_to_split_on=headers_to_split_on)
+        md_header_splits = markdown_splitter.split_text(markdown_text)
+
+        # 2. Recursive Split for large sections (limit to ~1000 chars roughly to fit embedding context)
+        # Solar embedding context is 4k tokens, but smaller chunks are better for RAG precision.
+        # Let's target 1500 chars (~400 tokens).
+        text_splitter = RecursiveCharacterTextSplitter(
+            chunk_size=1500,
+            chunk_overlap=200
+        )
+        
+        final_chunks = text_splitter.split_documents(md_header_splits)
+        
+        # Convert to simple dict format
+        return [
+            {
+                "content": doc.page_content,
+                "metadata": doc.metadata
+            }
+            for doc in final_chunks
+        ]
+
+    async def embed_texts(self, texts: List[str]) -> List[List[float]]:
+        """
+        Generates embeddings for a batch of texts using Solar API (Async).
+        """
+        if not texts:
+            return []
+            
+        try:
+            # Clean texts
+            clean_texts = [t.replace("\n", " ") for t in texts]
+            
+            response = await self.aclient.embeddings.create(
+                input=clean_texts,
+                model="solar-embedding-1-large-passage"
+            )
+            return [data.embedding for data in response.data]
+        except Exception as e:
+            print(f"Embedding Error: {e}")
+            return []
+
+if __name__ == "__main__":
+    # Simple Test
+    async def test():
+        proc = DocumentProcessor()
+        # Test PDF download (ArXiv: Attention Is All You Need)
+        print("Downloading...")
+        pdf_bytes = await proc.download_pdf("https://arxiv.org/abs/1706.03762")
+        if pdf_bytes:
+            print(f"Downloaded {len(pdf_bytes)} bytes.")
+            # Skip parsing in test to save credits, or uncomment to test
+            # print("Parsing...")
+            # md = await proc.parse_with_upstage(pdf_bytes)
+            # print(f"Parsed Markdown: {md[:200]}...")
+            # chunks = proc.chunk_markdown(md)
+            # print(f"Generated {len(chunks)} chunks.")
+            
+    asyncio.run(test())

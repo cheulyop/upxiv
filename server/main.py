@@ -188,26 +188,23 @@ async def chat_endpoint(request: ChatRequest):
         if request.mode == "global" and request.messages:
             last_msg = request.messages[-1]['content']
             
-            # Simple embedding search against 'papers' (abstract level for now)
-            # In Phase 2, this will search 'paper_chunks'
+            # Hybrid Search against 'paper_chunks'
             query_embedding = embedding_service.generate_embedding(last_msg, model="solar-embedding-1-large-query")
             
-            # Use the existing match_papers RPC
             rag_res = supabase.rpc(
-                "match_papers",
+                "match_paper_chunks",
                 {
                     "query_embedding": query_embedding,
-                    "query_text": last_msg,
-                    "match_threshold": 0.4, # Stricter threshold for context
-                    "match_count": 3
+                    "match_threshold": 0.35,
+                    "match_count": 5
                 }
             ).execute()
             
             if rag_res.data:
                 rag_context = "\n".join([
-                    f"- {p['title']}: {p['abstract'][:300]}..." 
-                    for p in rag_res.data
-                    if p['id'] != request.paper_id # Don't repeat current paper
+                    f"- [{c['paper_title']}] {c['content']}..." 
+                    for c in rag_res.data
+                    if c['paper_id'] != request.paper_id # Don't repeat current paper context
                 ])
 
         # 3. Stream Response
