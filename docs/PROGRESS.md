@@ -1,9 +1,10 @@
 # Project Progress
 
-**Current Status**: **Feed Transparency**
-We added a "Last Updated" indicator to the feed so users know exactly when the system last checked ArXiv.
-- **Backend**: Tracks `last_arxiv_check` timestamp.
-- **Frontend**: Shows "Updated Xm ago" in header.
+**Current Status**: **User Identity & Personalization**
+We implemented the full authentication flow, user library, and persistent chat history.
+- **Frontend**: Added Auth Context, Login Modal, Sidebar User Profile, and updated Library/Feed.
+- **Backend**: Added Chat Sessions/Messages tables and endpoints.
+- **Chat**: Implemented Global Chat History UI and Session Persistence in Workspace.
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
@@ -16,6 +17,7 @@ We added a "Last Updated" indicator to the feed so users know exactly when the s
 
 ## History Summary
 
+- **2025-11-29**: [User Identity & History](../history/SUMMARY-2025-11-29-user-identity.md) — Implemented Auth, Library, and Chat History persistence.
 - **2025-11-28**: [Last Updated Indicator](../history/SUMMARY-2025-11-28-last-checked.md) — Implemented system status tracking and UI indicator.
 - **2025-11-28**: [Scheduler Optimization & UI Polish](../history/SUMMARY-2025-11-28-scheduler-ui-fixes.md) — Reduced scheduler interval to 10m and added relative time display to paper cards.
 - **2025-11-28**: [Compact Chat Input UI](../history/SUMMARY-2025-11-28-compact-chat-input.md) — Integrated chat mode toggles into the input field for a cleaner UI.
