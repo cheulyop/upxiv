@@ -1,9 +1,9 @@
 # Project Progress
 
-**Current Status**: **Stable Search & Feed**
-We have stabilized the search functionality by fixing SQL type mismatches in the hybrid search algorithm. The feed interaction has been refined to handle search results correctly (disabling infinite scroll for relevance-ranked results).
-- **Search**: Fixed `match_papers` SQL function to return correct float types.
-- **UX**: Polished feed behavior during search queries.
+**Current Status**: **Polished Chat & Markdown**
+We have enhanced the Workspace chat experience by adding rich text (markdown) support and a "Thinking..." animation state for the AI.
+- **Chat**: Enabled markdown rendering (lists, code, formatting).
+- **UX**: Added `AnimatedCube` as a loading indicator for AI responses.
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
@@ -16,6 +16,7 @@ We have stabilized the search functionality by fixing SQL type mismatches in the
 
 ## History Summary
 
+- **2025-11-28**: [Markdown Chat & UI Polish](../history/SUMMARY-2025-11-28-markdown-chat-and-ui-polish.md) — Enabled markdown rendering in chat and added animated "Thinking..." state.
 - **2025-11-28**: [Fix Search & Feed Behavior](../history/SUMMARY-2025-11-28-fix-search-feed.md) — Fixed SQL type mismatch in hybrid search and refined client feed pagination logic during search.
 - **2025-11-28**: [Multi-Category & Infinite Scroll](../history/SUMMARY-2025-11-28-multi-category-scroll.md) — Implemented support for multiple categories, broadened ingestion scope, and added infinite scroll pagination.
 - **2025-11-28**: [Robust Ingestion & Scheduler](../history/SUMMARY-2025-11-28-robust-ingestion.md) — Implemented async Ingestion Engine, Scheduler with recovery, and UI status indicators.
