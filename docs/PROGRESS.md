@@ -1,15 +1,14 @@
 # Project Progress
 
-**Current Status**: **Production-Ready Data Pipeline**
-We have implemented a robust "Lazy Ingestion" pipeline that processes papers on-demand using Upstage Document Parse.
-- **Pipeline**: Two-stage ingestion (Metadata via Scraper -> Deep Content via Lazy Ingestion).
-- **Backend**: `GET /papers/:id` now triggers parsing, chunking, and embedding if full text is missing.
-- **Database**: Finalized `paper_chunks` schema (using exact search for MVP).
-- **Frontend**: Connected and functional.
+**Current Status**: **Robust Ingestion Architecture**
+We have successfully implemented a resilient, automated ingestion pipeline that ensures high availability of data for RAG.
+- **Automation**: Background scheduler fetches and indexes papers automatically.
+- **Resiliency**: Server restarts automatically recover pending jobs.
+- **Search**: Two-layered search (Abstracts + Chunks) ensures immediate discoverability.
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
-2.  **UI Polish**: Improve loading states (e.g., specific "Analyzing Paper..." indicator).
+2.  **Testing**: Verify concurrency limits under load.
 
 **Backlog**:
 - **Daily Digest**: Implement daily summary logic.
@@ -19,6 +18,7 @@ We have implemented a robust "Lazy Ingestion" pipeline that processes papers on-
 
 ## History Summary
 
+- **2025-11-28**: [Robust Ingestion & Scheduler](../history/SUMMARY-2025-11-28-robust-ingestion.md) — Implemented async Ingestion Engine, Scheduler with recovery, and UI status indicators.
 - **2025-11-28**: [Lazy Ingestion & Pipeline Refinements](../history/SUMMARY-2025-11-28-lazy-ingestion.md) — Implemented on-demand deep ingestion logic and refined DB schema for large embeddings.
 - **2025-11-28**: [Robust Data Pipeline & Deep RAG](../history/SUMMARY-2025-11-28-data-pipeline.md) — Implemented Upstage Document Parse, intelligent chunking, and async ingestion engine.
 - **2025-11-28**: [AI Chat Integration](../history/SUMMARY-2025-11-28-ai-chat-integration.md) — Integrated Upstage Solar Pro for streaming chat with RAG support.
