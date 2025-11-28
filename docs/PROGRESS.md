@@ -1,9 +1,9 @@
 # Project Progress
 
-**Current Status**: **Polished Chat & Markdown**
-We have enhanced the Workspace chat experience by adding rich text (markdown) support and a "Thinking..." animation state for the AI.
-- **Chat**: Enabled markdown rendering (lists, code, formatting).
-- **UX**: Added `AnimatedCube` as a loading indicator for AI responses.
+**Current Status**: **Compact Chat UI**
+We have polished the Workspace chat UI by integrating the context switching controls directly into the input bar, creating a more streamlined and modern interface.
+- **UI**: Refactored chat input to include mode toggles (Paper/Library).
+- **Chat**: Enabled markdown rendering and "Thinking..." state.
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
@@ -16,6 +16,7 @@ We have enhanced the Workspace chat experience by adding rich text (markdown) su
 
 ## History Summary
 
+- **2025-11-28**: [Compact Chat Input UI](../history/SUMMARY-2025-11-28-compact-chat-input.md) — Integrated chat mode toggles into the input field for a cleaner UI.
 - **2025-11-28**: [Markdown Chat & UI Polish](../history/SUMMARY-2025-11-28-markdown-chat-and-ui-polish.md) — Enabled markdown rendering in chat and added animated "Thinking..." state.
 - **2025-11-28**: [Fix Search & Feed Behavior](../history/SUMMARY-2025-11-28-fix-search-feed.md) — Fixed SQL type mismatch in hybrid search and refined client feed pagination logic during search.
 - **2025-11-28**: [Multi-Category & Infinite Scroll](../history/SUMMARY-2025-11-28-multi-category-scroll.md) — Implemented support for multiple categories, broadened ingestion scope, and added infinite scroll pagination.
