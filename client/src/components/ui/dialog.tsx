@@ -37,9 +37,10 @@ const DialogTrigger = ({ children, asChild }: { children: React.ReactNode; asChi
   const { onOpenChange } = React.useContext(DialogContext)
   
   if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement<any>, {
+    const child = children as React.ReactElement<any>
+    return React.cloneElement(child, {
       onClick: (e: React.MouseEvent) => {
-        children.props.onClick?.(e)
+        child.props.onClick?.(e)
         onOpenChange(true)
       }
     })

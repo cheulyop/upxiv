@@ -28,7 +28,7 @@ export function GlobalChatBubble() {
     const [messages, setMessages] = useState<Message[]>([]);
     const [sessions, setSessions] = useState<Session[]>([]);
     const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
+    const [, setIsLoading] = useState(false);
     const [isStreaming, setIsStreaming] = useState(false);
     
     const { user } = useAuth();
@@ -275,12 +275,13 @@ export function GlobalChatBubble() {
                                                 : "bg-gray-100 text-gray-900"
                                         )}>
                                             {m.role === 'assistant' ? (
-                                                <ReactMarkdown 
-                                                    remarkPlugins={[remarkGfm]}
-                                                    className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-gray-800 prose-pre:text-gray-100"
-                                                >
-                                                    {m.content}
-                                                </ReactMarkdown>
+                                                <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-gray-800 prose-pre:text-gray-100">
+                                                    <ReactMarkdown 
+                                                        remarkPlugins={[remarkGfm]}
+                                                    >
+                                                        {m.content}
+                                                    </ReactMarkdown>
+                                                </div>
                                             ) : (
                                                 m.content
                                             )}

@@ -5,6 +5,7 @@ We implemented the full authentication flow, user library, and persistent chat h
 - **Frontend**: Added Auth Context, Login Modal, Sidebar User Profile, and updated Library/Feed.
 - **Backend**: Added Chat Sessions/Messages tables and endpoints.
 - **Chat**: Implemented Global Chat History UI and Session Persistence in Workspace.
+- **Auth**: Added Google Sign-In support.
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
@@ -17,6 +18,7 @@ We implemented the full authentication flow, user library, and persistent chat h
 
 ## History Summary
 
+- **2025-11-29**: [Google Sign-In & Build Fixes](../history/SUMMARY-2025-11-29-google-signin.md) — Added Google OAuth and fixed production build errors.
 - **2025-11-29**: [User Identity & History](../history/SUMMARY-2025-11-29-user-identity.md) — Implemented Auth, Library, and Chat History persistence.
 - **2025-11-28**: [Last Updated Indicator](../history/SUMMARY-2025-11-28-last-checked.md) — Implemented system status tracking and UI indicator.
 - **2025-11-28**: [Scheduler Optimization & UI Polish](../history/SUMMARY-2025-11-28-scheduler-ui-fixes.md) — Reduced scheduler interval to 10m and added relative time display to paper cards.
