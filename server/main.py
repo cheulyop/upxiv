@@ -130,3 +130,32 @@ async def submit_feedback(feedback: FeedbackRequest):
     except Exception as e:
         print(f"Error submitting feedback: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/papers/{paper_id}", response_model=Paper)
+async def get_paper(paper_id: str):
+    try:
+        response = supabase.table("papers").select("*").eq("id", paper_id).execute()
+        if not response.data:
+            raise HTTPException(status_code=404, detail="Paper not found")
+        return response.data[0]
+    except Exception as e:
+        print(f"Error fetching paper {paper_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/library", response_model=List[Paper])
+async def get_library(user_id: str = Query(..., description="User ID")):
+    try:
+        # Fetch liked paper IDs
+        interactions = supabase.table("interactions").select("paper_id").eq("user_id", user_id).eq("liked", True).execute()
+        
+        if not interactions.data:
+            return []
+            
+        paper_ids = [item['paper_id'] for item in interactions.data]
+        
+        # Fetch papers
+        response = supabase.table("papers").select("*").in_("id", paper_ids).execute()
+        return response.data
+    except Exception as e:
+        print(f"Error fetching library for user {user_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
