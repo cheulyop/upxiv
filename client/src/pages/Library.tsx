@@ -1,25 +1,23 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
 import type { Paper } from '@/types';
 import { Trash2, FileText, Calendar, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/context/AuthContext';
 
 export default function Library() {
     const [papers, setPapers] = useState<Paper[]>([]);
     const [loading, setLoading] = useState(true);
-    const [user, setUser] = useState<any>(null);
+    const { user } = useAuth();
 
     useEffect(() => {
-        supabase.auth.getUser().then(({ data: { user } }) => {
-            setUser(user);
-            if (user) {
-                fetchLibrary(user.id);
-            } else {
-                setLoading(false);
-            }
-        });
-    }, []);
+        if (user) {
+            fetchLibrary(user.id);
+        } else {
+            setLoading(false);
+            setPapers([]);
+        }
+    }, [user]);
 
     const fetchLibrary = async (userId: string) => {
         try {

@@ -1,15 +1,335 @@
-import { MessageCircle } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { MessageCircle, X, Send, Plus, History, Loader2, Bot, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { useAuth } from '@/context/AuthContext';
+import { cn } from '@/lib/utils';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+
+const API_URL = 'http://localhost:8000';
+
+interface Message {
+    role: 'user' | 'assistant';
+    content: string;
+}
+
+interface Session {
+    id: string;
+    title: string;
+    updated_at: string;
+}
 
 export function GlobalChatBubble() {
+    const [isOpen, setIsOpen] = useState(false);
+    const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+    const [input, setInput] = useState('');
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [sessions, setSessions] = useState<Session[]>([]);
+    const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [isStreaming, setIsStreaming] = useState(false);
+    
+    const { user } = useAuth();
+    const messagesEndRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    // Scroll to bottom
+    const scrollToBottom = () => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    };
+
+    useEffect(() => {
+        scrollToBottom();
+    }, [messages, isStreaming]);
+
+    // Focus input on open
+    useEffect(() => {
+        if (isOpen) {
+            setTimeout(() => inputRef.current?.focus(), 100);
+        }
+    }, [isOpen]);
+
+    // Fetch Sessions
+    useEffect(() => {
+        if (isOpen && isHistoryOpen && user) {
+            fetchSessions();
+        }
+    }, [isOpen, isHistoryOpen, user]);
+
+    const fetchSessions = async () => {
+        if (!user) return;
+        try {
+            const res = await fetch(`${API_URL}/chat/sessions?user_id=${user.id}`);
+            if (res.ok) {
+                const data = await res.json();
+                setSessions(data);
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const loadSession = async (sessionId: string) => {
+        try {
+            setIsLoading(true);
+            const res = await fetch(`${API_URL}/chat/sessions/${sessionId}/messages`);
+            if (res.ok) {
+                const data = await res.json();
+                setMessages(data.map((m: any) => ({ role: m.role, content: m.content })));
+                setCurrentSessionId(sessionId);
+                setIsHistoryOpen(false);
+            }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const startNewChat = () => {
+        setMessages([]);
+        setCurrentSessionId(null);
+        setIsHistoryOpen(false);
+        inputRef.current?.focus();
+    };
+
+    const handleSubmit = async (e?: React.FormEvent) => {
+        e?.preventDefault();
+        if (!input.trim() || isStreaming) return;
+
+        const userMsg = input.trim();
+        setInput('');
+        setMessages(prev => [...prev, { role: 'user', content: userMsg }]);
+        setIsStreaming(true);
+
+        try {
+            const res = await fetch(`${API_URL}/chat`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    messages: messages.concat([{ role: 'user', content: userMsg }]),
+                    mode: 'global',
+                    user_id: user?.id,
+                    session_id: currentSessionId
+                })
+            });
+
+            if (!res.ok) throw new Error(res.statusText);
+            if (!res.body) throw new Error("No body");
+
+            // Check for Session ID header to update state if it's a new session
+            const newSessionId = res.headers.get('X-Session-ID');
+            if (newSessionId && !currentSessionId) {
+                setCurrentSessionId(newSessionId);
+            }
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let assistantMsg = '';
+
+            setMessages(prev => [...prev, { role: 'assistant', content: '' }]);
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                const chunk = decoder.decode(value);
+                assistantMsg += chunk;
+                
+                setMessages(prev => {
+                    const newArr = [...prev];
+                    newArr[newArr.length - 1] = { role: 'assistant', content: assistantMsg };
+                    return newArr;
+                });
+            }
+
+        } catch (e) {
+            console.error(e);
+            setMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I encountered an error. Please try again." }]);
+        } finally {
+            setIsStreaming(false);
+            // Refresh sessions list if we just created a new one
+            if (!currentSessionId && user) {
+                fetchSessions(); // Background refresh
+            }
+        }
+    };
+
+    if (!isOpen) {
+        return (
+            <div className="fixed bottom-6 right-6 z-50">
+                <Button 
+                    onClick={() => setIsOpen(true)}
+                    size="icon" 
+                    className="h-14 w-14 rounded-full shadow-lg bg-gray-900 hover:bg-gray-800 text-white transition-all hover:scale-105"
+                >
+                    <MessageCircle className="h-7 w-7" />
+                </Button>
+            </div>
+        );
+    }
+
     return (
-        <div className="fixed bottom-6 right-6 z-50">
-            <Button 
-                size="icon" 
-                className="h-14 w-14 rounded-full shadow-lg bg-primary hover:bg-primary/90 text-primary-foreground transition-all hover:scale-105"
-            >
-                <MessageCircle className="h-7 w-7" />
-            </Button>
+        <div className="fixed bottom-6 right-6 z-50 flex items-end gap-4">
+            <Card className="w-[380px] h-[600px] flex flex-col shadow-2xl border-gray-200 animate-in slide-in-from-bottom-10 fade-in duration-300 overflow-hidden">
+                {/* Header */}
+                <div className="flex items-center justify-between p-4 border-b bg-gray-50/80 backdrop-blur">
+                    <div className="flex items-center gap-2">
+                        {isHistoryOpen ? (
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsHistoryOpen(false)}>
+                                <X className="h-4 w-4" />
+                            </Button>
+                        ) : (
+                            <div className="flex items-center gap-2">
+                                <Bot className="h-5 w-5 text-indigo-600" />
+                                <span className="font-semibold text-sm">Research Assistant</span>
+                            </div>
+                        )}
+                    </div>
+                    <div className="flex items-center gap-1">
+                        {!isHistoryOpen && user && (
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-8 w-8 text-gray-500 hover:text-gray-900"
+                                onClick={() => setIsHistoryOpen(true)}
+                                title="Chat History"
+                            >
+                                <History className="h-4 w-4" />
+                            </Button>
+                        )}
+                        <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 text-gray-500 hover:text-gray-900" 
+                            onClick={() => setIsOpen(false)}
+                        >
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </div>
+                </div>
+
+                {/* Content */}
+                <div className="flex-1 overflow-hidden relative bg-white">
+                    {isHistoryOpen ? (
+                        <div className="absolute inset-0 overflow-y-auto p-2 space-y-2">
+                            <Button 
+                                variant="outline" 
+                                className="w-full justify-start gap-2 mb-4 border-dashed" 
+                                onClick={startNewChat}
+                            >
+                                <Plus className="h-4 w-4" />
+                                New Chat
+                            </Button>
+                            {sessions.length === 0 ? (
+                                <p className="text-center text-xs text-muted-foreground py-8">No history yet.</p>
+                            ) : (
+                                sessions.map(session => (
+                                    <button
+                                        key={session.id}
+                                        onClick={() => loadSession(session.id)}
+                                        className={cn(
+                                            "w-full text-left p-3 rounded-lg text-sm hover:bg-gray-100 transition-colors border border-transparent",
+                                            currentSessionId === session.id && "bg-indigo-50 border-indigo-100 text-indigo-900"
+                                        )}
+                                    >
+                                        <div className="font-medium truncate">{session.title}</div>
+                                        <div className="text-[10px] text-gray-400 mt-1">
+                                            {new Date(session.updated_at).toLocaleDateString()}
+                                        </div>
+                                    </button>
+                                ))
+                            )}
+                        </div>
+                    ) : (
+                        <div className="absolute inset-0 flex flex-col">
+                            {/* Messages Area */}
+                            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                                {messages.length === 0 && (
+                                    <div className="h-full flex flex-col items-center justify-center text-center p-6 opacity-60">
+                                        <Bot className="h-12 w-12 text-gray-300 mb-4" />
+                                        <p className="text-sm font-medium text-gray-500">
+                                            Ask me anything about the research papers in the database.
+                                        </p>
+                                    </div>
+                                )}
+                                {messages.map((m, i) => (
+                                    <div 
+                                        key={i} 
+                                        className={cn(
+                                            "flex gap-3 text-sm",
+                                            m.role === 'user' ? "flex-row-reverse" : "flex-row"
+                                        )}
+                                    >
+                                        <div className={cn(
+                                            "h-8 w-8 rounded-full flex items-center justify-center shrink-0",
+                                            m.role === 'user' ? "bg-gray-900 text-white" : "bg-indigo-100 text-indigo-600"
+                                        )}>
+                                            {m.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
+                                        </div>
+                                        <div className={cn(
+                                            "rounded-2xl px-4 py-2 max-w-[85%] leading-relaxed",
+                                            m.role === 'user' 
+                                                ? "bg-gray-900 text-white" 
+                                                : "bg-gray-100 text-gray-900"
+                                        )}>
+                                            {m.role === 'assistant' ? (
+                                                <ReactMarkdown 
+                                                    remarkPlugins={[remarkGfm]}
+                                                    className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-gray-800 prose-pre:text-gray-100"
+                                                >
+                                                    {m.content}
+                                                </ReactMarkdown>
+                                            ) : (
+                                                m.content
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                                {isStreaming && (
+                                    <div className="flex gap-3 text-sm">
+                                        <div className="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
+                                            <Bot className="h-4 w-4 text-indigo-600" />
+                                        </div>
+                                        <div className="bg-gray-100 rounded-2xl px-4 py-2">
+                                            <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+                                        </div>
+                                    </div>
+                                )}
+                                <div ref={messagesEndRef} />
+                            </div>
+
+                            {/* Input Area */}
+                            <div className="p-3 bg-white border-t">
+                                <form onSubmit={handleSubmit} className="flex gap-2">
+                                    <Input
+                                        ref={inputRef}
+                                        value={input}
+                                        onChange={e => setInput(e.target.value)}
+                                        placeholder="Type your question..."
+                                        className="flex-1 focus-visible:ring-indigo-500"
+                                        disabled={isStreaming}
+                                    />
+                                    <Button 
+                                        type="submit" 
+                                        size="icon" 
+                                        disabled={!input.trim() || isStreaming}
+                                        className="bg-indigo-600 hover:bg-indigo-700"
+                                    >
+                                        <Send className="h-4 w-4" />
+                                    </Button>
+                                </form>
+                                {!user && (
+                                    <p className="text-[10px] text-center text-muted-foreground mt-2">
+                                        Sign in to save chat history.
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </Card>
         </div>
     );
 }

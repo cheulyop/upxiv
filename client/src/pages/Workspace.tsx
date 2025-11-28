@@ -5,6 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Paper } from '@/types';
 import AnimatedCube from '@/components/AnimatedCube';
+import { useAuth } from '@/context/AuthContext';
 
 export default function Workspace() {
     const { id } = useParams();
@@ -15,7 +16,9 @@ export default function Workspace() {
         { role: 'ai', text: 'Hello! I can help you understand this paper. Ask me anything about the methodology, results, or specific equations.' }
     ]);
     const [input, setInput] = useState('');
+    const [sessionId, setSessionId] = useState<string | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
+    const { user } = useAuth();
 
     useEffect(() => {
         if (id) {
@@ -65,11 +68,19 @@ export default function Workspace() {
                 body: JSON.stringify({
                     messages: apiMessages,
                     mode: chatMode,
-                    paper_id: id
+                    paper_id: id,
+                    user_id: user?.id,
+                    session_id: sessionId
                 })
             });
 
             if (!res.body) throw new Error("No response body");
+
+            // Capture new session ID if we don't have one
+            const newSessionId = res.headers.get('X-Session-ID');
+            if (newSessionId && !sessionId) {
+                setSessionId(newSessionId);
+            }
 
             const reader = res.body.getReader();
             const decoder = new TextDecoder();

@@ -1,7 +1,9 @@
-import { BookOpen, ChevronRight, LayoutGrid, Library, Settings } from 'lucide-react';
+import { BookOpen, ChevronRight, LayoutGrid, Library, Settings, LogOut, User as UserIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocation, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { AuthModal } from '@/components/AuthModal';
 
 const API_URL = 'http://localhost:8000';
 
@@ -19,6 +21,8 @@ export function Sidebar({ selectedCategory, setSelectedCategory }: SidebarProps)
   const location = useLocation();
   const isHome = location.pathname === '/';
   const [categories, setCategories] = useState<Category[]>([]);
+  const { user, signOut } = useAuth();
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
 
   useEffect(() => {
       async function fetchCategories() {
@@ -84,7 +88,7 @@ export function Sidebar({ selectedCategory, setSelectedCategory }: SidebarProps)
 
       {/* 2. Contextual Filters (Only on Home) */}
       {isHome && (
-          <div className="p-5 space-y-8">
+          <div className="p-5 space-y-8 flex-1">
             {/* Categories */}
             <div>
               <div className="flex items-center gap-2 mb-3">
@@ -127,6 +131,34 @@ export function Sidebar({ selectedCategory, setSelectedCategory }: SidebarProps)
             </div>
           </div>
       )}
+
+      {/* 3. User Auth (Bottom) */}
+      <div className="mt-auto p-5 border-t border-gray-100 bg-gray-50/50">
+        {user ? (
+            <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-xs">
+                    {user.email?.[0].toUpperCase()}
+                </div>
+                <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate">{user.email}</p>
+                    <button 
+                        onClick={() => signOut()}
+                        className="text-xs text-gray-500 hover:text-red-600 flex items-center gap-1 mt-0.5"
+                    >
+                        <LogOut className="w-3 h-3" />
+                        Sign Out
+                    </button>
+                </div>
+            </div>
+        ) : (
+            <AuthModal isOpen={isAuthOpen} onOpenChange={setIsAuthOpen}>
+                <button className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 transition-colors shadow-sm">
+                    <UserIcon className="w-4 h-4" />
+                    Sign In
+                </button>
+            </AuthModal>
+        )}
+      </div>
     </aside>
   );
 }

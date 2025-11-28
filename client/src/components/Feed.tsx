@@ -5,6 +5,7 @@ import { PaperCard } from './PaperCard';
 import AnimatedCube from './AnimatedCube';
 import { Search, Loader2, RefreshCw } from 'lucide-react';
 import { formatRelativeTime } from '@/lib/utils';
+import { useAuth } from '@/context/AuthContext';
 
 const API_URL = 'http://localhost:8000';
 const LIMIT = 24;
@@ -21,10 +22,10 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
   const [loading, setLoading] = useState(false); // Initial load
   const [loadingMore, setLoadingMore] = useState(false); // Pagination load
   const [error, setError] = useState<string | null>(null);
-  const [userId, setUserId] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const observerTarget = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
 
   // Debounce ref for search
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -90,12 +91,9 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
     }
   }, [searchQuery, category]);
 
-  // Initial Auth & Likes
+  // Fetch Likes when User changes
   useEffect(() => {
-    async function init() {
-        const { data: { user } } = await supabase.auth.getUser();
-        setUserId(user?.id || null);
-        
+    async function fetchLikes() {
         if (user) {
             const { data: likesData } = await supabase
                 .from('interactions')
@@ -106,20 +104,12 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
             if (likesData) {
                 setLikedPaperIds(new Set(likesData.map(i => i.paper_id)));
             }
+        } else {
+            setLikedPaperIds(new Set());
         }
     }
-    init();
-    
-    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
-        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
-             setUserId(session?.user.id || null);
-        }
-    });
-
-    return () => {
-        authListener.subscription.unsubscribe();
-    };
-  }, []);
+    fetchLikes();
+  }, [user]);
 
   // Search/Category Change Effect
   useEffect(() => {
@@ -144,9 +134,6 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
       const observer = new IntersectionObserver(
           entries => {
               if (entries[0].isIntersecting && hasMore && !loading && !loadingMore) {
-                  // Calculate next offset based on current papers length
-                  // Note: We use a functional update or ref to get latest papers length if needed,
-                  // but papers dependency in effect restarts observer which is fine.
                   fetchPapers(papers.length, false);
               }
           },
@@ -166,7 +153,9 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
 
 
   const handleLike = async (paperId: string, liked: boolean) => {
-      if (!userId) {
+      if (!user) {
+          // Trigger auth modal? For now just alert or ignore
+          // Ideally we would open the AuthModal via context or global state
           alert("Please sign in to like papers.");
           return; 
       }
@@ -179,11 +168,12 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
           await fetch(`${API_URL}/papers/feedback`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ user_id: userId, paper_id: paperId, liked: liked })
+              body: JSON.stringify({ user_id: user.id, paper_id: paperId, liked: liked })
           });
       } catch (err) {
           console.error("Failed to save like:", err);
-          setLikedPaperIds(likedPaperIds);
+          // Revert on error?
+          // setLikedPaperIds(likedPaperIds);
       }
   };
 
