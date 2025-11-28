@@ -1,20 +1,17 @@
 # Project Progress
 
-**Current Status**: **Client Architecture & Visual Overhaul**
-We have transitioned the client to a scalable 3-page architecture using `react-router-dom` and applied a clean "CryptoCourse" visual style.
-- **Architecture**: Implemented `RootLayout` with persistent Sidebar and Global Chat Bubble.
-- **Routing**: Set up `/` (Home), `/library`, and `/paper/:id` (Workspace) routes.
-- **Visuals**: Refactored `Feed` and `PaperCard` for a denser, cleaner aesthetic.
-- **Components**: Made `AnimatedCube` flexible; moved Search Input to Feed header.
-- **Backend**: Added `/papers/categories` endpoint to support dynamic filtering.
+**Current Status**: **Workspace & Library Implementation**
+We have fully implemented the "Workspace" (Split-screen PDF + Chat) and "Library" (Saved Papers) views, connecting them to new backend endpoints.
+- **Backend**: Added `/papers/{id}` and `/library` endpoints to `main.py` to support new views.
+- **Workspace (`/paper/:id`)**: Implemented a split-screen layout with PDF `iframe` and a Chat interface (mocked logic) with "This Paper" vs "Global" toggle.
+- **Library (`/library`)**: Implemented a clean table view for saved papers with "Unlike" functionality.
 
 **Next Steps**:
-1.  **Workspace View**: Scaffold the split-screen PDF + Chat interface.
-2.  **Library View**: Implement the list view for saved papers.
-3.  **AI Chat**: Implement RAG-based chat interface.
+1.  **AI Chat Integration**: Connect the Workspace Chat UI to a backend RAG endpoint (LLM integration).
+2.  **PDF Indexing**: Improve search quality by indexing full PDF content.
+3.  **Deployment**: Prepare for deployment.
 
 **Backlog**:
-- **Index Paper Content**: Populate the new `content` column in `papers` with full text from PDFs to improve FTS accuracy.
 - **Daily Digest**: Implement daily summary logic.
 - **Recommendation Improvements**: Implement personalization based on user feedback.
 
@@ -22,6 +19,7 @@ We have transitioned the client to a scalable 3-page architecture using `react-r
 
 ## History Summary
 
+- **2025-11-28**: [Workspace & Library Implementation](../history/SUMMARY-2025-11-28-workspace-library.md) — Implemented Split-Screen Workspace, Library Table View, and supporting backend endpoints.
 - **2025-11-28**: [Client Architecture Refactor](../history/SUMMARY-2025-11-28-client-architecture.md) — Implemented 3-page router architecture, Global Sidebar, and "CryptoCourse" visual style.
 - **2025-11-28**: [Client Refactor & Animation](../history/SUMMARY-2025-11-28-client-refactor.md) — Implemented Slate theme, redesigned Feed/PaperCard, and created optimized 3D Nested Tetrahedron animation.
 - **2025-11-27**: [Hybrid Search & RRF](../history/SUMMARY-2025-11-27-hybrid-search.md) — Implemented Hybrid Search using Postgres FTS and Reciprocal Rank Fusion. Added `content` column for future full-text indexing.
