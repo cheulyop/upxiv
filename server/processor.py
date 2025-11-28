@@ -126,6 +126,58 @@ class DocumentProcessor:
             print(f"Embedding Error: {e}")
             return []
 
+    async def process_and_save(self, paper_id: str, pdf_url: str, supabase_client) -> Optional[str]:
+        """
+        Orchestrates the full pipeline for a single paper.
+        Returns the full_text if successful, None otherwise.
+        """
+        print(f"[{paper_id}] Starting Lazy Ingestion...")
+        
+        # 1. Download
+        pdf_bytes = await self.download_pdf(pdf_url)
+        if not pdf_bytes:
+            print(f"[{paper_id}] Download failed.")
+            return None
+
+        # 2. Parse
+        full_text = await self.parse_with_upstage(pdf_bytes, filename=f"{paper_id}.pdf")
+        if not full_text:
+            print(f"[{paper_id}] Parse failed.")
+            return None
+            
+        # 3. Save Full Text
+        try:
+            supabase_client.table("papers").update({"full_text": full_text}).eq("id", paper_id).execute()
+        except Exception as e:
+            print(f"[{paper_id}] DB Error saving full_text: {e}")
+            return None
+
+        # 4. Chunk & Embed (Fire and forget? No, let's wait for safety in MVP)
+        try:
+            chunks = self.chunk_markdown(full_text)
+            if chunks:
+                chunk_texts = [c['content'] for c in chunks]
+                embeddings = await self.embed_texts(chunk_texts)
+                
+                if len(embeddings) == len(chunks):
+                    chunk_records = []
+                    for i, chunk in enumerate(chunks):
+                        chunk_records.append({
+                            "paper_id": paper_id,
+                            "content": chunk['content'],
+                            "metadata": chunk['metadata'],
+                            "embedding": embeddings[i],
+                            "chunk_index": i
+                        })
+                    
+                    supabase_client.table("paper_chunks").insert(chunk_records).execute()
+                    print(f"[{paper_id}] Ingested {len(chunk_records)} chunks.")
+        except Exception as e:
+            print(f"[{paper_id}] Error in chunking/embedding: {e}")
+            # We don't fail the whole request if chunking fails, as we have full_text
+            
+        return full_text
+
 if __name__ == "__main__":
     # Simple Test
     async def test():

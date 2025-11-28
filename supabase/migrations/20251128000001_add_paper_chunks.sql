@@ -10,7 +10,9 @@ create table if not exists paper_chunks (
 );
 
 -- Index for vector search
-create index on paper_chunks using hnsw (embedding vector_cosine_ops);
+-- Note: HNSW supports max 2000 dims. Solar uses 4096. 
+-- Using exact search (no index) for MVP or switch to IVFFlat later.
+-- create index on paper_chunks using hnsw (embedding vector_cosine_ops);
 
 -- Hybrid Search Function for Chunks (RAG)
 create or replace function match_paper_chunks (

@@ -1,17 +1,15 @@
 # Project Progress
 
-**Current Status**: **AI Chat Integration (Solar Pro)**
-We have integrated **Upstage Solar Pro** into the Workspace Chat.
-- **Backend**: Implemented `POST /chat` with streaming support. Added `LLMService` to wrap the Upstage API.
-- **RAG Logic**: Implemented "Context Persistence" strategy.
-    - **This Paper Mode**: Injects full paper content (or abstract) into context.
-    - **Global Library Mode**: Performs vector search on the library and appends results.
-- **Client**: `Workspace` now streams real AI responses.
+**Current Status**: **Production-Ready Data Pipeline**
+We have implemented a robust "Lazy Ingestion" pipeline that processes papers on-demand using Upstage Document Parse.
+- **Pipeline**: Two-stage ingestion (Metadata via Scraper -> Deep Content via Lazy Ingestion).
+- **Backend**: `GET /papers/:id` now triggers parsing, chunking, and embedding if full text is missing.
+- **Database**: Finalized `paper_chunks` schema (using exact search for MVP).
+- **Frontend**: Connected and functional.
 
 **Next Steps**:
-1.  **Full Text Parsing**: Integrate Upstage Document Parse API to populate the `full_text` column for better accuracy.
-2.  **Chunking**: Implement the `paper_chunks` table for fine-grained Global RAG.
-3.  **Deployment**: Prepare for deployment.
+1.  **Deployment**: Prepare for final deployment.
+2.  **UI Polish**: Improve loading states (e.g., specific "Analyzing Paper..." indicator).
 
 **Backlog**:
 - **Daily Digest**: Implement daily summary logic.
@@ -21,6 +19,7 @@ We have integrated **Upstage Solar Pro** into the Workspace Chat.
 
 ## History Summary
 
+- **2025-11-28**: [Lazy Ingestion & Pipeline Refinements](../history/SUMMARY-2025-11-28-lazy-ingestion.md) — Implemented on-demand deep ingestion logic and refined DB schema for large embeddings.
 - **2025-11-28**: [Robust Data Pipeline & Deep RAG](../history/SUMMARY-2025-11-28-data-pipeline.md) — Implemented Upstage Document Parse, intelligent chunking, and async ingestion engine.
 - **2025-11-28**: [AI Chat Integration](../history/SUMMARY-2025-11-28-ai-chat-integration.md) — Integrated Upstage Solar Pro for streaming chat with RAG support.
 - **2025-11-28**: [Workspace & Library Implementation](../history/SUMMARY-2025-11-28-workspace-library.md) — Implemented Split-Screen Workspace, Library Table View, and supporting backend endpoints.

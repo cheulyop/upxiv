@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from supabase import create_client, Client
 from embeddings import EmbeddingService
 from llm import LLMService
+from processor import DocumentProcessor
 
 load_dotenv()
 
@@ -21,6 +22,7 @@ if not SUPABASE_URL or not SUPABASE_KEY:
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 embedding_service = EmbeddingService()
 llm_service = LLMService()
+doc_processor = DocumentProcessor()
 
 app = FastAPI()
 
@@ -146,7 +148,19 @@ async def get_paper(paper_id: str):
         response = supabase.table("papers").select("*").eq("id", paper_id).execute()
         if not response.data:
             raise HTTPException(status_code=404, detail="Paper not found")
-        return response.data[0]
+            
+        paper = response.data[0]
+        
+        # Lazy Ingestion Check
+        if not paper.get('full_text') and paper.get('pdf_url'):
+            print(f"Triggering ingestion for {paper_id}...")
+            # Note: We pass the global supabase client. 
+            # In production, pass a client with appropriate permissions if needed.
+            new_full_text = await doc_processor.process_and_save(paper_id, paper['pdf_url'], supabase)
+            if new_full_text:
+                paper['full_text'] = new_full_text
+        
+        return paper
     except Exception as e:
         print(f"Error fetching paper {paper_id}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
