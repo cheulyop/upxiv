@@ -1,4 +1,4 @@
-import { Calendar, ExternalLink, Heart, User, MessageSquare } from 'lucide-react';
+import { Calendar, ExternalLink, Heart, User, MessageSquare, Brain, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Paper } from '../types';
@@ -30,9 +30,20 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
     <Card className="flex flex-col h-full border border-border shadow-none rounded-xl hover:border-foreground/20 transition-colors bg-card">
       <CardHeader className="pb-3 pt-5 px-5">
         <div className="flex justify-between items-start mb-3">
-          <Badge variant="secondary" className="font-normal rounded-md px-2.5 py-0.5">
-            {paper.category || 'Uncategorized'}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary" className="font-normal rounded-md px-2.5 py-0.5">
+              {paper.category || 'Uncategorized'}
+            </Badge>
+            {paper.is_ingested ? (
+              <div title="Indexed for Global Chat">
+                <Brain className="w-4 h-4 text-green-500" />
+              </div>
+            ) : (
+              <div title="Indexing content...">
+                <Loader2 className="w-4 h-4 text-muted-foreground animate-spin" />
+              </div>
+            )}
+          </div>
           <Button
             variant="ghost"
             size="icon"

@@ -1,10 +1,11 @@
 export interface Paper {
-  id: string;
-  title: string;
-  abstract: string | null;
-  authors: string[] | null;
-  published_at: string | null;
-  updated_at: string | null;
-  pdf_url: string | null;
-  category: string | null;
+    id: string;
+    title: string;
+    abstract: string;
+    authors: string[];
+    published_at: string;
+    updated_at: string;
+    pdf_url: string;
+    category: string;
+    is_ingested?: boolean;
 }
