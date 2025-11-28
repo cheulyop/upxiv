@@ -1,13 +1,13 @@
 # Project Progress
 
-**Current Status**: **Compact Chat UI**
-We have polished the Workspace chat UI by integrating the context switching controls directly into the input bar, creating a more streamlined and modern interface.
-- **UI**: Refactored chat input to include mode toggles (Paper/Library).
-- **Chat**: Enabled markdown rendering and "Thinking..." state.
+**Current Status**: **Scheduler & UI Polish**
+We optimized the ingestion scheduler to run more frequently (10m) to prevent data loss and updated the UI to show relative publication times (e.g., "2h ago").
+- **Backend**: Scheduler interval reduced to 10m.
+- **Frontend**: Paper cards now show relative time with tooltips.
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
-2.  **Recommendation Engine**: Start working on personalized recommendations based on user history.
+2.  **Recommendation Engine**: Start working on personalized recommendations.
 
 **Backlog**:
 - **Daily Digest**: Implement daily summary logic.
@@ -16,6 +16,7 @@ We have polished the Workspace chat UI by integrating the context switching cont
 
 ## History Summary
 
+- **2025-11-28**: [Scheduler Optimization & UI Polish](../history/SUMMARY-2025-11-28-scheduler-ui-fixes.md) — Reduced scheduler interval to 10m and added relative time display to paper cards.
 - **2025-11-28**: [Compact Chat Input UI](../history/SUMMARY-2025-11-28-compact-chat-input.md) — Integrated chat mode toggles into the input field for a cleaner UI.
 - **2025-11-28**: [Markdown Chat & UI Polish](../history/SUMMARY-2025-11-28-markdown-chat-and-ui-polish.md) — Enabled markdown rendering in chat and added animated "Thinking..." state.
 - **2025-11-28**: [Fix Search & Feed Behavior](../history/SUMMARY-2025-11-28-fix-search-feed.md) — Fixed SQL type mismatch in hybrid search and refined client feed pagination logic during search.
