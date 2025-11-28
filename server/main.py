@@ -1,7 +1,7 @@
 import os
 import asyncio
 from typing import List, Optional, Dict
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, BackgroundTasks
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -151,18 +151,176 @@ class ChatRequest(BaseModel):
     messages: List[Dict[str, str]]
     mode: str = "paper" # "paper" or "global"
     paper_id: Optional[str] = None
+    user_id: Optional[str] = None
+    session_id: Optional[str] = None
 
-from fastapi import FastAPI, HTTPException, Query, BackgroundTasks
-from fastapi.responses import StreamingResponse
-from fastapi.middleware.cors import CORSMiddleware
-# ... imports ...
+class ChatSession(BaseModel):
+    id: str
+    user_id: str
+    title: str
+    mode: str
+    paper_id: Optional[str] = None
+    created_at: str
+    updated_at: str
 
-# ... (Setup code) ...
+class ChatMessage(BaseModel):
+    id: str
+    session_id: str
+    role: str
+    content: str
+    created_at: str
 
 @app.post("/admin/trigger-ingest")
 async def trigger_ingest(background_tasks: BackgroundTasks, category: str = "cs.AI", limit: int = 10):
     background_tasks.add_task(trigger_ingestion_task, category, limit)
     return {"status": "started", "message": f"Ingestion triggered for {category} (limit {limit})"}
+
+@app.get("/chat/sessions", response_model=List[ChatSession])
+async def get_chat_sessions(user_id: str = Query(..., description="User ID")):
+    try:
+        response = supabase.table("chat_sessions").select("*").eq("user_id", user_id).order("updated_at", desc=True).execute()
+        return response.data
+    except Exception as e:
+        print(f"Error fetching chat sessions: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/chat/sessions/{session_id}/messages", response_model=List[ChatMessage])
+async def get_chat_messages(session_id: str):
+    try:
+        response = supabase.table("chat_messages").select("*").eq("session_id", session_id).order("created_at", asc=True).execute()
+        return response.data
+    except Exception as e:
+        print(f"Error fetching chat messages: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/chat")
+async def chat_endpoint(request: ChatRequest):
+    try:
+        context_text = None
+        rag_context = None
+        
+        # 1. Fetch Paper Context (if in paper mode or just starting)
+        if request.paper_id:
+            paper_res = supabase.table("papers").select("title, abstract, full_text").eq("id", request.paper_id).execute()
+            if paper_res.data:
+                p = paper_res.data[0]
+                # Prefer full_text, fallback to abstract
+                content = p.get('full_text') or p.get('abstract')
+                context_text = f"Title: {p['title']}\nContent: {content}"
+
+        # 2. Global Mode RAG (if applicable)
+        if request.mode == "global" and request.messages:
+            last_msg = request.messages[-1]['content']
+            
+            # Hybrid Search against 'paper_chunks' (Layer 1: Deep Content)
+            query_embedding = embedding_service.generate_embedding(last_msg, model="solar-embedding-1-large-query")
+            
+            rag_context_parts = []
+            seen_paper_ids = set()
+            
+            # A. Full Text Search
+            chunk_res = supabase.rpc(
+                "match_paper_chunks",
+                {
+                    "query_embedding": query_embedding,
+                    "match_threshold": 0.35,
+                    "match_count": 5
+                }
+            ).execute()
+            
+            if chunk_res.data:
+                for c in chunk_res.data:
+                    # Skip current paper if we are in mixed mode (rare)
+                    if request.paper_id and c['paper_id'] == request.paper_id:
+                        continue
+                        
+                    rag_context_parts.append(f"- [FullText: {c['paper_title']}] ...{c['content']}...")
+                    seen_paper_ids.add(c['paper_id'])
+
+            # B. Abstract Search (Layer 2: Breadth / Un-ingested papers)
+            # We fetch more here to fill the gaps
+            abstract_res = supabase.rpc(
+                "match_papers",
+                {
+                    "query_embedding": query_embedding,
+                    "query_text": last_msg, # FTS param if needed, but RPC might not use it if we didn't update signature
+                    "match_threshold": 0.25,
+                    "match_count": 8,
+                    "rrf_k": 60
+                }
+            ).execute()
+            
+            if abstract_res.data:
+                for p in abstract_res.data:
+                    # distinct check
+                    if p['id'] in seen_paper_ids:
+                        continue
+                    if request.paper_id and p['id'] == request.paper_id:
+                        continue
+                        
+                    rag_context_parts.append(f"- [Abstract: {p['title']}] {p['abstract']}")
+                    seen_paper_ids.add(p['id'])
+
+            if rag_context_parts:
+                rag_context = "\n".join(rag_context_parts)
+
+        # 3. Handle History Saving
+        session_id = request.session_id
+        if request.user_id:
+            if not session_id:
+                # Create new session
+                title = request.messages[0]['content'][:30] + "..." if request.messages else "New Chat"
+                session_res = supabase.table("chat_sessions").insert({
+                    "user_id": request.user_id,
+                    "title": title,
+                    "mode": request.mode,
+                    "paper_id": request.paper_id
+                }).execute()
+                if session_res.data:
+                    session_id = session_res.data[0]['id']
+            
+            # Save User Message
+            if request.messages:
+                last_user_msg = request.messages[-1]
+                if last_user_msg['role'] == 'user':
+                    supabase.table("chat_messages").insert({
+                        "session_id": session_id,
+                        "role": "user",
+                        "content": last_user_msg['content']
+                    }).execute()
+
+        # 4. Stream Response & Save Assistant Message
+        async def stream_and_save():
+            full_response = ""
+            async for chunk in llm_service.chat_stream(request.messages, context_text, rag_context):
+                full_response += chunk
+                yield chunk
+            
+            # Save assistant message after stream ends
+            if session_id:
+                try:
+                    supabase.table("chat_messages").insert({
+                        "session_id": session_id,
+                        "role": "assistant",
+                        "content": full_response
+                    }).execute()
+                    # Update session updated_at
+                    supabase.table("chat_sessions").update({
+                        "updated_at": "now()"
+                    }).eq("id", session_id).execute()
+                except Exception as save_err:
+                    print(f"Error saving assistant message: {save_err}")
+
+        return StreamingResponse(
+            stream_and_save(),
+            media_type="text/event-stream",
+            headers={"X-Session-ID": session_id} if session_id else {}
+        )
+
+    except Exception as e:
+        print(f"Chat Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.on_event("startup")
 async def startup_event():
