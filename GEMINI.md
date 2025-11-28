@@ -22,6 +22,13 @@
 
 ---
 
+## Development Philosophy
+
+- **Robustness over Convenience**: Do not settle for simple, ad-hoc fixes. Always prefer flexible, scalable solutions that reduce technical debt, even if they require more initial effort.
+- **Architectural Integrity**: Ensure changes align with the broader system architecture. Avoid "patching" issues in ways that create future maintenance burdens.
+
+---
+
 ## Documentation Strategy
 
 This project should be documented **strategically and thoroughly**, while staying concise and focused on how to develop and use the system.
