@@ -44,14 +44,60 @@ export default function Workspace() {
         }
     };
 
-    const handleSend = () => {
+    const handleSend = async () => {
         if (!input.trim()) return;
-        setMessages(prev => [...prev, { role: 'user', text: input }]);
+        
+        const userMsg = { role: 'user' as const, text: input };
+        setMessages(prev => [...prev, userMsg]);
         setInput('');
-        // Mock AI response for now
-        setTimeout(() => {
-            setMessages(prev => [...prev, { role: 'ai', text: "I'm analyzing your request. (Backend integration coming soon)" }]);
-        }, 1000);
+        
+        // Prepare API request
+        const apiMessages = [...messages, userMsg].map(m => ({
+            role: m.role === 'ai' ? 'assistant' : 'user', // Map 'ai' to 'assistant' for API
+            content: m.text
+        }));
+
+        setMessages(prev => [...prev, { role: 'ai', text: '' }]); // Placeholder for stream
+
+        try {
+            const res = await fetch('http://localhost:8000/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    messages: apiMessages,
+                    mode: chatMode,
+                    paper_id: id
+                })
+            });
+
+            if (!res.body) throw new Error("No response body");
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let aiResponse = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                
+                const chunk = decoder.decode(value);
+                aiResponse += chunk;
+                
+                // Update the last message (AI placeholder)
+                setMessages(prev => {
+                    const newMsgs = [...prev];
+                    newMsgs[newMsgs.length - 1] = { role: 'ai', text: aiResponse };
+                    return newMsgs;
+                });
+            }
+        } catch (error) {
+            console.error("Chat error:", error);
+            setMessages(prev => {
+                const newMsgs = [...prev];
+                newMsgs[newMsgs.length - 1] = { role: 'ai', text: "Sorry, I encountered an error connecting to the AI." };
+                return newMsgs;
+            });
+        }
     };
 
     if (loading) return <div className="flex h-screen items-center justify-center">Loading Workspace...</div>;

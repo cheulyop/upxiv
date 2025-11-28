@@ -1,14 +1,16 @@
 # Project Progress
 
-**Current Status**: **Workspace & Library Implementation**
-We have fully implemented the "Workspace" (Split-screen PDF + Chat) and "Library" (Saved Papers) views, connecting them to new backend endpoints.
-- **Backend**: Added `/papers/{id}` and `/library` endpoints to `main.py` to support new views.
-- **Workspace (`/paper/:id`)**: Implemented a split-screen layout with PDF `iframe` and a Chat interface (mocked logic) with "This Paper" vs "Global" toggle.
-- **Library (`/library`)**: Implemented a clean table view for saved papers with "Unlike" functionality.
+**Current Status**: **AI Chat Integration (Solar Pro)**
+We have integrated **Upstage Solar Pro** into the Workspace Chat.
+- **Backend**: Implemented `POST /chat` with streaming support. Added `LLMService` to wrap the Upstage API.
+- **RAG Logic**: Implemented "Context Persistence" strategy.
+    - **This Paper Mode**: Injects full paper content (or abstract) into context.
+    - **Global Library Mode**: Performs vector search on the library and appends results.
+- **Client**: `Workspace` now streams real AI responses.
 
 **Next Steps**:
-1.  **AI Chat Integration**: Connect the Workspace Chat UI to a backend RAG endpoint (LLM integration).
-2.  **PDF Indexing**: Improve search quality by indexing full PDF content.
+1.  **Full Text Parsing**: Integrate Upstage Document Parse API to populate the `full_text` column for better accuracy.
+2.  **Chunking**: Implement the `paper_chunks` table for fine-grained Global RAG.
 3.  **Deployment**: Prepare for deployment.
 
 **Backlog**:
@@ -19,6 +21,7 @@ We have fully implemented the "Workspace" (Split-screen PDF + Chat) and "Library
 
 ## History Summary
 
+- **2025-11-28**: [AI Chat Integration](../history/SUMMARY-2025-11-28-ai-chat-integration.md) — Integrated Upstage Solar Pro for streaming chat with RAG support.
 - **2025-11-28**: [Workspace & Library Implementation](../history/SUMMARY-2025-11-28-workspace-library.md) — Implemented Split-Screen Workspace, Library Table View, and supporting backend endpoints.
 - **2025-11-28**: [Client Architecture Refactor](../history/SUMMARY-2025-11-28-client-architecture.md) — Implemented 3-page router architecture, Global Sidebar, and "CryptoCourse" visual style.
 - **2025-11-28**: [Client Refactor & Animation](../history/SUMMARY-2025-11-28-client-refactor.md) — Implemented Slate theme, redesigned Feed/PaperCard, and created optimized 3D Nested Tetrahedron animation.

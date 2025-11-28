@@ -1,15 +1,17 @@
 import os
-from typing import List, Optional
+from typing import List, Optional, Dict
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from supabase import create_client, Client
 from embeddings import EmbeddingService
+from llm import LLMService
 
 load_dotenv()
 
-# Initialize Supabase and Embedding Service
+# Initialize Supabase and Services
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 
@@ -18,6 +20,7 @@ if not SUPABASE_URL or not SUPABASE_KEY:
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 embedding_service = EmbeddingService()
+llm_service = LLMService()
 
 app = FastAPI()
 
@@ -39,11 +42,17 @@ class Paper(BaseModel):
     pdf_url: str
     category: str
     similarity: Optional[float] = None
+    full_text: Optional[str] = None
 
 class FeedbackRequest(BaseModel):
     user_id: str
     paper_id: str
     liked: bool
+
+class ChatRequest(BaseModel):
+    messages: List[Dict[str, str]]
+    mode: str = "paper" # "paper" or "global"
+    paper_id: Optional[str] = None
 
 @app.get("/")
 def read_root():
@@ -158,4 +167,55 @@ async def get_library(user_id: str = Query(..., description="User ID")):
         return response.data
     except Exception as e:
         print(f"Error fetching library for user {user_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/chat")
+async def chat_endpoint(request: ChatRequest):
+    try:
+        context_text = None
+        rag_context = None
+        
+        # 1. Fetch Paper Context (if in paper mode or just starting)
+        if request.paper_id:
+            paper_res = supabase.table("papers").select("title, abstract, full_text").eq("id", request.paper_id).execute()
+            if paper_res.data:
+                p = paper_res.data[0]
+                # Prefer full_text, fallback to abstract
+                content = p.get('full_text') or p.get('abstract')
+                context_text = f"Title: {p['title']}\nContent: {content}"
+
+        # 2. Global Mode RAG (if applicable)
+        if request.mode == "global" and request.messages:
+            last_msg = request.messages[-1]['content']
+            
+            # Simple embedding search against 'papers' (abstract level for now)
+            # In Phase 2, this will search 'paper_chunks'
+            query_embedding = embedding_service.generate_embedding(last_msg, model="solar-embedding-1-large-query")
+            
+            # Use the existing match_papers RPC
+            rag_res = supabase.rpc(
+                "match_papers",
+                {
+                    "query_embedding": query_embedding,
+                    "query_text": last_msg,
+                    "match_threshold": 0.4, # Stricter threshold for context
+                    "match_count": 3
+                }
+            ).execute()
+            
+            if rag_res.data:
+                rag_context = "\n".join([
+                    f"- {p['title']}: {p['abstract'][:300]}..." 
+                    for p in rag_res.data
+                    if p['id'] != request.paper_id # Don't repeat current paper
+                ])
+
+        # 3. Stream Response
+        return StreamingResponse(
+            llm_service.chat_stream(request.messages, context_text, rag_context),
+            media_type="text/event-stream"
+        )
+
+    except Exception as e:
+        print(f"Chat Error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
