@@ -268,7 +268,8 @@ async def get_feed(
                     "query_embedding": query_embedding,
                     "query_text": q,
                     "match_threshold": 0.25,
-                    "match_count": limit
+                    "match_count": limit,
+                    "rrf_k": 60
                 }
             ).execute()
             
@@ -432,7 +433,8 @@ async def chat_endpoint(request: ChatRequest):
                     "query_embedding": query_embedding,
                     "query_text": last_msg, # FTS param if needed, but RPC might not use it if we didn't update signature
                     "match_threshold": 0.25,
-                    "match_count": 8
+                    "match_count": 8,
+                    "rrf_k": 60
                 }
             ).execute()
             

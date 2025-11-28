@@ -57,7 +57,12 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
           setPapers(prev => [...prev, ...data]);
       }
       
-      setHasMore(data.length === LIMIT);
+      // If searching, we only show top matches (no pagination yet on backend for vector search)
+      if (searchQuery) {
+        setHasMore(false);
+      } else {
+        setHasMore(data.length === LIMIT);
+      }
 
     } catch (err: any) {
       console.error("Fetch error:", err);
