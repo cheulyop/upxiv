@@ -141,34 +141,11 @@ export default function Workspace() {
 
             {/* Right Pane: Chat (40%) */}
             <div className="w-[40%] flex flex-col h-full bg-card">
-                {/* Chat Header */}
-                <div className="h-14 border-b border-border flex items-center justify-between px-4 shrink-0">
-                    <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-lg">
-                        <button 
-                            onClick={() => setChatMode('paper')}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
-                                chatMode === 'paper' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
-                            }`}
-                        >
-                            <MessageSquare className="w-4 h-4" />
-                            This Paper
-                        </button>
-                        <button 
-                            onClick={() => setChatMode('global')}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
-                                chatMode === 'global' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
-                            }`}
-                        >
-                            <Globe className="w-4 h-4" />
-                            Global Library
-                        </button>
-                    </div>
-                </div>
-
+                
                 {/* Chat Messages */}
                 <div 
                     ref={scrollRef}
-                    className="flex-1 overflow-y-auto p-4 space-y-4"
+                    className="flex-1 overflow-y-auto p-4 space-y-4 pt-14"
                 >
                     {messages.map((msg, idx) => (
                         <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -230,19 +207,42 @@ export default function Workspace() {
 
                 {/* Chat Input */}
                 <div className="p-4 border-t border-border mt-auto">
-                    <div className="relative">
+                    <div className="flex items-center w-full bg-muted/50 border border-input rounded-xl p-1.5 focus-within:ring-1 focus-within:ring-ring transition-all">
+                        {/* Chat Mode Toggle */}
+                        <div className="flex items-center bg-background/50 rounded-lg p-1 mr-2 shrink-0">
+                            <button 
+                                onClick={() => setChatMode('paper')}
+                                className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-all ${
+                                    chatMode === 'paper' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
+                                }`}
+                            >
+                                <MessageSquare className="w-3.5 h-3.5" />
+                                <span className="hidden sm:inline">Paper</span>
+                            </button>
+                            <button 
+                                onClick={() => setChatMode('global')}
+                                className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-all ${
+                                    chatMode === 'global' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
+                                }`}
+                            >
+                                <Globe className="w-3.5 h-3.5" />
+                                <span className="hidden sm:inline">Library</span>
+                            </button>
+                        </div>
+
                         <input
                             type="text"
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                             placeholder={`Ask about ${chatMode === 'paper' ? 'this paper' : 'your library'}...`}
-                            className="w-full bg-muted/50 border border-input rounded-xl pl-4 pr-12 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring transition-all"
+                            className="flex-1 bg-transparent border-none focus:outline-none text-sm px-2 py-1.5 min-w-0"
                         />
+                        
                         <button 
                             onClick={handleSend}
                             disabled={!input.trim()}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-primary hover:bg-background rounded-lg transition-colors disabled:opacity-50"
+                            className="p-1.5 text-primary hover:bg-background rounded-lg transition-colors disabled:opacity-50 shrink-0"
                         >
                             <Send className="w-4 h-4" />
                         </button>
