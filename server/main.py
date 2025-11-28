@@ -53,6 +53,22 @@ def read_root():
 def health_check():
     return {"status": "ok"}
 
+@app.get("/papers/categories", response_model=List[str])
+async def get_categories():
+    try:
+        # Fetch unique categories
+        # Note: Ideally this would be a distinct query or separate table. 
+        # For MVP with Supabase, we fetch category column and dedup in python or use a view.
+        # Efficient way with PostgREST syntax if supported by client: select('category').distinct() - usually requires .csv() or similar.
+        # Let's just fetch all categories for now (MVP scale) and dedup.
+        
+        response = supabase.table("papers").select("category").execute()
+        categories = sorted(list(set(item['category'] for item in response.data if item.get('category'))))
+        return categories
+    except Exception as e:
+        print(f"Error fetching categories: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.get("/papers/feed", response_model=List[Paper])
 async def get_feed(
     q: Optional[str] = Query(None, description="Search query"),
