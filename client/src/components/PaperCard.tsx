@@ -1,5 +1,6 @@
-import { Calendar, ExternalLink, Heart, User } from 'lucide-react';
+import { Calendar, ExternalLink, Heart, User, MessageSquare } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { Paper } from '../types';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -48,7 +49,9 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
           </Button>
         </div>
         <CardTitle className="text-xl font-bold leading-tight tracking-tight mb-2">
-          {paper.title}
+            <Link to={`/paper/${paper.id}`} className="hover:underline decoration-primary/50 underline-offset-4 transition-all">
+                {paper.title}
+            </Link>
         </CardTitle>
         <div className="flex items-center text-xs text-muted-foreground space-x-4">
           <div className="flex items-center">
@@ -81,7 +84,13 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
         </div>
       </CardContent>
 
-      <CardFooter className="px-5 pb-5 pt-4">
+      <CardFooter className="px-5 pb-5 pt-4 grid grid-cols-2 gap-3">
+        <Button asChild variant="default" size="sm" className="w-full rounded-lg font-medium shadow-sm">
+            <Link to={`/paper/${paper.id}`}>
+                <MessageSquare className="w-4 h-4 mr-2" />
+                Chat
+            </Link>
+        </Button>
         {paper.pdf_url && (
             <Button asChild variant="outline" size="sm" className="w-full rounded-lg border-border hover:bg-secondary hover:text-foreground font-medium">
                 <a 
@@ -90,7 +99,7 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
                     rel="noopener noreferrer"
                 >
                     <ExternalLink className="w-4 h-4 mr-2" />
-                    View PDF
+                    PDF
                 </a>
             </Button>
         )}
