@@ -13,7 +13,7 @@ class Scheduler:
         self.doc_processor = doc_processor
         self.running = False
         self.task = None
-        self.interval_minutes = 60  # Default 1 hour
+        self.interval_minutes = 10  # Check every 10 minutes to avoid missing papers
 
     async def start(self):
         if self.running:
