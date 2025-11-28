@@ -87,3 +87,6 @@ graph TD
     - [ ] Vector Search Implementation.
     - [ ] "Research Question" based recommendations.
     - [ ] Connect Client to Recommendation API.
+
+## Related Commits
+- `b2bbc7c` docs: add project plan and implementation plan

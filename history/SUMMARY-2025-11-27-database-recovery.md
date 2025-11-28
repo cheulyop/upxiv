@@ -24,3 +24,8 @@ We encountered a configuration issue with the previous database setup. We decide
 
 ## Outcome
 The system is now fully operational with a secured database and initial seed data. The API is serving content correctly.
+
+## Related Commits
+- `19e1434` fix(db): enable RLS and add security policies for all tables
+- `a2e4323` docs: update progress with DB recovery and security steps
+- `e2521c9` chore(client): migrate from npm to bun

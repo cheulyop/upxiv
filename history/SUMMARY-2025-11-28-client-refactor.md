@@ -8,7 +8,7 @@ Following the backend hybrid search implementation, we shifted focus to the clie
 - **Slate Theme**: Implemented a "dark/slate" aesthetic using Tailwind.
 - **Feed Component**: Redesigned the paper feed layout for better readability and density.
 - **PaperCard**: Updated styling to match the new theme (glassmorphism effects, cleaner typography).
-- **Tailwind Config**: Enabled `container: { center: true }` to standardize layout widths.
+- **Tailwind Config**: Enabled `container: { center: true }` to standard layout widths.
 
 ## 2. AnimatedCube Component Evolution
 The "Hero" section visual went through several iterations to balance aesthetics and performance:
@@ -28,3 +28,10 @@ The "Hero" section visual went through several iterations to balance aesthetics 
 ## 4. Next Steps
 - Polish the "Library" view to match this new Slate design.
 - Connect the Chat Interface to the new visual style.
+
+## 5. Related Commits
+- `234576c` refactor(client): optimize AnimatedCube with CSS vars and Tailwind
+- `c9b4002` feat(client): implement 3D nested cube animation
+- `d6cf10e` fix(ui): enable container centering in tailwind config
+- `8398585` fix(ui): replace 3d cube with 2d tech spinner to resolve rendering artifacts
+- `77d6641` feat(client): implement slate theme and 3d cube hero

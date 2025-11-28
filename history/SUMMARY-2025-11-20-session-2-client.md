@@ -46,3 +46,9 @@ The Client is ready. The next session should focus on the **Recommendation Engin
 ## Key Files
 - `client/src/components/Feed.tsx`: Main logic.
 - `client/src/lib/supabase.ts`: Client instance.
+
+## Related Commits
+- `bd39968` refactor(frontend): integrate shadcn/ui
+- `94e6862` feat(frontend): implement feed ui and auth header
+- `dc730b4` feat(frontend): add supabase client and types
+- `dfd2690` fix: remove lib/ from gitignore to allow frontend source files

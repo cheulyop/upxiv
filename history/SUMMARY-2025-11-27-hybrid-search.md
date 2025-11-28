@@ -35,3 +35,7 @@ This ensures that a document ranking high in *either* list is surfaced, effectiv
 ## Outcome
 - Searching for specific terms like "Transformer" now bubbles relevant papers to the top even if their vector similarity is moderate.
 - Searching for concepts like "Neural Networks" continues to work via vector search.
+
+## Related Commits
+- `efbf274` feat(search): implement hybrid search (vector + fts) using RRF
+- `c58b081` fix(server): lower vector search threshold to 0.25 based on investigation

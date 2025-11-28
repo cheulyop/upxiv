@@ -31,3 +31,8 @@ Connect the Frontend to a working Backend that can serve paper recommendations u
 
 ## Outcome
 The system is now end-to-end functional. A user can type a query in the frontend, and the backend retrieves semantically similar papers from the Supabase database.
+
+## Related Commits
+- `dd916cf` feat(server): add feed endpoint with vector search and feedback API
+- `7aa19d9` feat(client): connect feed to server API and add search bar
+- `de07368` chore: add root package.json for concurrent dev scripts
