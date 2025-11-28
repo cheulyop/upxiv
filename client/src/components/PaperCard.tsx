@@ -2,7 +2,7 @@ import { Calendar, ExternalLink, Heart, User, MessageSquare, Brain, Loader2 } fr
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Paper } from '../types';
-import { cn } from '@/lib/utils';
+import { cn, formatRelativeTime } from '@/lib/utils';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -80,9 +80,9 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
             </Link>
         </CardTitle>
         <div className="flex items-center text-xs text-muted-foreground space-x-4">
-          <div className="flex items-center">
+          <div className="flex items-center" title={paper.published_at ? new Date(paper.published_at).toLocaleString() : ''}>
             <Calendar className="w-3.5 h-3.5 mr-1.5 opacity-70" />
-            <span>{paper.published_at ? new Date(paper.published_at).toLocaleDateString() : 'Unknown Date'}</span>
+            <span>{paper.published_at ? formatRelativeTime(paper.published_at) : 'Unknown Date'}</span>
           </div>
           {paper.authors && paper.authors.length > 0 && (
             <div className="flex items-center truncate max-w-[200px]" title={paper.authors.join(', ')}>
