@@ -1,4 +1,5 @@
 import React from 'react';
+import { cn } from '@/lib/utils';
 
 /**
  * AnimatedCube Component
@@ -22,7 +23,7 @@ interface CubeFaceProps {
 
 const CubeFace: React.FC<CubeFaceProps> = ({ transform, className = '', hasInset = false }) => (
   <div
-    className={`absolute inset-0 border flex items-center justify-center ${className}`}
+    className={cn("absolute inset-0 border flex items-center justify-center", className)}
     style={{ 
       transform,
       // Create the inset look using shadow instead of extra DOM nodes
@@ -63,62 +64,68 @@ const Cube3D: React.FC<Cube3DProps> = ({
   } as React.CSSProperties;
 
   // Common face styles
-  const faceClasses = `${faceColorClass} ${borderColorClass} transition-colors duration-300`;
+  const faceClasses = cn(faceColorClass, borderColorClass, "transition-colors duration-300");
   // Glass effect for non-solid cubes
   const glassClasses = !solid ? 'backdrop-blur-[2px]' : '';
 
   return (
     <div 
-      className={`absolute transform-style-3d will-change-transform ${
+      className={cn(
+        "absolute transform-style-3d will-change-transform",
         reverse 
           ? 'animate-[rotate-cube_30s_linear_infinite_reverse]' 
-          : 'animate-[rotate-cube_30s_linear_infinite]'
-      } ${className}`}
+          : 'animate-[rotate-cube_30s_linear_infinite]',
+        className
+      )}
       style={style}
     >
       {/* Front */}
       <CubeFace 
         transform="translateZ(calc(var(--size) / 2))" 
-        className={`${faceClasses} ${glassClasses}`} 
+        className={cn(faceClasses, glassClasses)} 
         hasInset={hasInset} 
       />
       {/* Back */}
       <CubeFace 
         transform="rotateY(180deg) translateZ(calc(var(--size) / 2))" 
-        className={`${faceClasses} ${glassClasses}`} 
+        className={cn(faceClasses, glassClasses)} 
         hasInset={hasInset} 
       />
       {/* Right */}
       <CubeFace 
         transform="rotateY(90deg) translateZ(calc(var(--size) / 2))" 
-        className={`${faceClasses} ${glassClasses}`} 
+        className={cn(faceClasses, glassClasses)} 
         hasInset={hasInset} 
       />
       {/* Left */}
       <CubeFace 
         transform="rotateY(-90deg) translateZ(calc(var(--size) / 2))" 
-        className={`${faceClasses} ${glassClasses}`} 
+        className={cn(faceClasses, glassClasses)} 
         hasInset={hasInset} 
       />
       {/* Top */}
       <CubeFace 
         transform="rotateX(90deg) translateZ(calc(var(--size) / 2))" 
-        className={`${faceClasses} ${glassClasses}`} 
+        className={cn(faceClasses, glassClasses)} 
         hasInset={hasInset} 
       />
       {/* Bottom */}
       <CubeFace 
         transform="rotateX(-90deg) translateZ(calc(var(--size) / 2))" 
-        className={`${faceClasses} ${glassClasses}`} 
+        className={cn(faceClasses, glassClasses)} 
         hasInset={hasInset} 
       />
     </div>
   );
 };
 
-const AnimatedCube: React.FC = () => {
+interface AnimatedCubeProps {
+  className?: string;
+}
+
+const AnimatedCube: React.FC<AnimatedCubeProps> = ({ className }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
-  const [size, setSize] = React.useState(300);
+  const [size, setSize] = React.useState(200);
 
   React.useEffect(() => {
     if (!containerRef.current) return;
@@ -138,7 +145,11 @@ const AnimatedCube: React.FC = () => {
   return (
     <div 
       ref={containerRef} 
-      className="relative w-full h-full min-h-[300px] flex items-center justify-center perspective-[1000px] aspect-square"
+      className={cn(
+        "relative flex items-center justify-center perspective-[1000px] aspect-square",
+        "w-full h-full min-h-[200px]", // Default dimensions
+        className
+      )}
       style={{ '--container-size': `${size}px` } as React.CSSProperties}
     >
       {/* Outer Shell: Ghostly, slow moving */}
