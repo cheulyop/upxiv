@@ -1,10 +1,9 @@
 # Project Progress
 
-**Current Status**: **Multi-Category & Infinite Scroll**
-We have enhanced the application's breadth and usability by supporting multiple research categories and implementing infinite scroll for the feed.
-- **Data**: Broadened ingestion scope to 5 major AI categories with full tagging support.
-- **UX**: Implemented infinite scroll for seamless browsing.
-- **Search**: Upgraded backend to support offset-based pagination.
+**Current Status**: **Stable Search & Feed**
+We have stabilized the search functionality by fixing SQL type mismatches in the hybrid search algorithm. The feed interaction has been refined to handle search results correctly (disabling infinite scroll for relevance-ranked results).
+- **Search**: Fixed `match_papers` SQL function to return correct float types.
+- **UX**: Polished feed behavior during search queries.
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
@@ -17,6 +16,7 @@ We have enhanced the application's breadth and usability by supporting multiple 
 
 ## History Summary
 
+- **2025-11-28**: [Fix Search & Feed Behavior](../history/SUMMARY-2025-11-28-fix-search-feed.md) — Fixed SQL type mismatch in hybrid search and refined client feed pagination logic during search.
 - **2025-11-28**: [Multi-Category & Infinite Scroll](../history/SUMMARY-2025-11-28-multi-category-scroll.md) — Implemented support for multiple categories, broadened ingestion scope, and added infinite scroll pagination.
 - **2025-11-28**: [Robust Ingestion & Scheduler](../history/SUMMARY-2025-11-28-robust-ingestion.md) — Implemented async Ingestion Engine, Scheduler with recovery, and UI status indicators.
 - **2025-11-28**: [Lazy Ingestion & Pipeline Refinements](../history/SUMMARY-2025-11-28-lazy-ingestion.md) — Implemented on-demand deep ingestion logic and refined DB schema for large embeddings.
