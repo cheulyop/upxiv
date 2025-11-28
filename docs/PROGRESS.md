@@ -1,9 +1,9 @@
 # Project Progress
 
-**Current Status**: **Scheduler & UI Polish**
-We optimized the ingestion scheduler to run more frequently (10m) to prevent data loss and updated the UI to show relative publication times (e.g., "2h ago").
-- **Backend**: Scheduler interval reduced to 10m.
-- **Frontend**: Paper cards now show relative time with tooltips.
+**Current Status**: **Feed Transparency**
+We added a "Last Updated" indicator to the feed so users know exactly when the system last checked ArXiv.
+- **Backend**: Tracks `last_arxiv_check` timestamp.
+- **Frontend**: Shows "Updated Xm ago" in header.
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
@@ -16,6 +16,7 @@ We optimized the ingestion scheduler to run more frequently (10m) to prevent dat
 
 ## History Summary
 
+- **2025-11-28**: [Last Updated Indicator](../history/SUMMARY-2025-11-28-last-checked.md) — Implemented system status tracking and UI indicator.
 - **2025-11-28**: [Scheduler Optimization & UI Polish](../history/SUMMARY-2025-11-28-scheduler-ui-fixes.md) — Reduced scheduler interval to 10m and added relative time display to paper cards.
 - **2025-11-28**: [Compact Chat Input UI](../history/SUMMARY-2025-11-28-compact-chat-input.md) — Integrated chat mode toggles into the input field for a cleaner UI.
 - **2025-11-28**: [Markdown Chat & UI Polish](../history/SUMMARY-2025-11-28-markdown-chat-and-ui-polish.md) — Enabled markdown rendering in chat and added animated "Thinking..." state.

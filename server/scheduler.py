@@ -1,4 +1,5 @@
 import asyncio
+import datetime
 from typing import Optional
 from supabase import Client
 from ingest_engine import IngestionEngine
@@ -71,6 +72,12 @@ class Scheduler:
                     await self.run_fetch_job(cat)
                     # Short pause between categories to be nice to ArXiv/Upstage
                     await asyncio.sleep(5) 
+
+                # Update system status
+                try:
+                    self.supabase.table("system_status").upsert({"key": "last_arxiv_check", "value": datetime.datetime.now(datetime.timezone.utc).isoformat()}).execute()
+                except Exception as e:
+                    print(f"Scheduler: Failed to update system status: {e}")
 
                 print(f"Scheduler: Job finished. Sleeping for {self.interval_minutes} minutes.")
             except Exception as e:

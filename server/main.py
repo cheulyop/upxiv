@@ -227,6 +227,17 @@ async def trigger_ingestion_task(category: str, limit: int):
         import traceback
         traceback.print_exc()
 
+@app.get("/system/status")
+async def get_system_status():
+    try:
+        response = supabase.table("system_status").select("value").eq("key", "last_arxiv_check").execute()
+        if response.data:
+            return {"last_updated": response.data[0]['value']}
+        return {"last_updated": None}
+    except Exception as e:
+        print(f"Error fetching system status: {e}")
+        return {"last_updated": None}
+
 @app.get("/health")
 def health_check():
     return {"status": "ok"}

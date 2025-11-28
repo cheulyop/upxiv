@@ -3,7 +3,8 @@ import { supabase } from '@/lib/supabase';
 import type { Paper } from '../types';
 import { PaperCard } from './PaperCard';
 import AnimatedCube from './AnimatedCube';
-import { Search, Loader2 } from 'lucide-react';
+import { Search, Loader2, RefreshCw } from 'lucide-react';
+import { formatRelativeTime } from '@/lib/utils';
 
 const API_URL = 'http://localhost:8000';
 const LIMIT = 24;
@@ -22,14 +23,30 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
   const [error, setError] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const observerTarget = useRef<HTMLDivElement>(null);
 
   // Debounce ref for search
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const fetchSystemStatus = async () => {
+    try {
+        const res = await fetch(`${API_URL}/system/status`);
+        const data = await res.json();
+        if (data.last_updated) {
+            setLastUpdated(data.last_updated);
+        }
+    } catch (e) {
+        console.error("Failed to fetch system status", e);
+    }
+  };
+
   const fetchPapers = useCallback(async (offsetArg: number, isReset: boolean = false) => {
     try {
-      if (offsetArg === 0) setLoading(true);
+      if (offsetArg === 0) {
+          setLoading(true);
+          fetchSystemStatus(); // Refresh status on fresh load
+      }
       else setLoadingMore(true);
       
       setError(null);
@@ -193,9 +210,9 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
             </div>
         </div>
 
-        {/* Search Bar (Moved here) */}
-        <div className="container px-6">
-            <div className="relative max-w-2xl">
+        {/* Search Bar & Last Updated */}
+        <div className="container px-6 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+            <div className="relative w-full max-w-2xl">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <input 
                     type="text" 
@@ -205,6 +222,12 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />
             </div>
+            {lastUpdated && (
+                <div className="flex-shrink-0 flex items-center text-[10px] text-muted-foreground/80 bg-secondary/50 px-3 py-1.5 rounded-full" title={new Date(lastUpdated).toLocaleString()}>
+                    <RefreshCw className="w-3 h-3 mr-1.5 opacity-70" />
+                    Updated {formatRelativeTime(lastUpdated)}
+                </div>
+            )}
         </div>
 
         {/* Error State */}
