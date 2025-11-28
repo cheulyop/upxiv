@@ -137,6 +137,7 @@ class Paper(BaseModel):
     published_at: str
     pdf_url: str
     category: str
+    categories: List[str] = []
     similarity: Optional[float] = None
     full_text: Optional[str] = None
     is_ingested: bool = False
@@ -250,11 +251,14 @@ async def get_categories():
 async def get_feed(
     q: Optional[str] = Query(None, description="Search query"),
     category: Optional[str] = Query(None, description="Filter by category"),
-    limit: int = 10
+    limit: int = 10,
+    offset: int = 0
 ):
     try:
         if q:
             # Hybrid Search (Vector + FTS)
+            # Note: Pagination for vector search is complex/expensive. 
+            # We currently return top 'limit' matches. Offset is ignored for now.
             print(f"Generating embedding for query: {q}")
             query_embedding = embedding_service.generate_embedding(q, model="solar-embedding-1-large-query")
             
@@ -270,8 +274,8 @@ async def get_feed(
             
             papers = response.data
         else:
-            # Standard Fetch (Latest)
-            query_builder = supabase.table("papers").select("*").order("published_at", desc=True).limit(limit)
+            # Standard Fetch (Latest) with Pagination
+            query_builder = supabase.table("papers").select("*").order("published_at", desc=True).range(offset, offset + limit - 1)
             
             if category:
                 query_builder = query_builder.eq("category", category)

@@ -59,11 +59,19 @@ class Scheduler:
         print("Scheduler stopped.")
 
     async def loop(self):
+        target_categories = ["cs.AI", "cs.LG", "cs.CL", "cs.CV", "cs.RO"]
+        
         while self.running:
             try:
                 print("Scheduler: Starting periodic fetch...")
-                # Run the fetch task
-                await self.run_fetch_job()
+                
+                for cat in target_categories:
+                    if not self.running: break
+                    print(f"Scheduler: Fetching {cat}...")
+                    await self.run_fetch_job(cat)
+                    # Short pause between categories to be nice to ArXiv/Upstage
+                    await asyncio.sleep(5) 
+
                 print(f"Scheduler: Job finished. Sleeping for {self.interval_minutes} minutes.")
             except Exception as e:
                 print(f"Scheduler Error: {e}")
@@ -71,7 +79,7 @@ class Scheduler:
             # Sleep
             await asyncio.sleep(self.interval_minutes * 60)
 
-    async def run_fetch_job(self, category="cs.AI", limit=20):
+    async def run_fetch_job(self, category: str, limit: int = 20):
         """
         Fetches latest papers and queues them.
         """
@@ -80,7 +88,7 @@ class Scheduler:
             papers = await loop.run_in_executor(None, lambda: self.scraper.fetch_papers(f"cat:{category}", max_results=limit))
             
             if not papers:
-                print("Scheduler: No papers found.")
+                print(f"Scheduler: No papers found for {category}.")
                 return
 
             records = []
@@ -95,6 +103,7 @@ class Scheduler:
                     "updated_at": paper["updated_at"].isoformat(),
                     "pdf_url": paper["pdf_url"],
                     "category": paper["category"],
+                    "categories": paper["categories"]
                 })
                 texts.append(f"{paper['title']}\n\n{paper['abstract']}")
 
@@ -107,7 +116,7 @@ class Scheduler:
                         record['embedding'] = embeddings[i]
                 
                 self.supabase.table("papers").upsert(records).execute()
-                print(f"Scheduler: Upserted {len(records)} papers.")
+                print(f"Scheduler: Upserted {len(records)} papers for {category}.")
                 
                 # Queue for ingestion
                 for paper in papers:

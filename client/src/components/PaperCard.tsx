@@ -30,10 +30,25 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
     <Card className="flex flex-col h-full border border-border shadow-none rounded-xl hover:border-foreground/20 transition-colors bg-card">
       <CardHeader className="pb-3 pt-5 px-5">
         <div className="flex justify-between items-start mb-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <Badge variant="secondary" className="font-normal rounded-md px-2.5 py-0.5">
               {paper.category || 'Uncategorized'}
             </Badge>
+            {paper.categories && paper.categories.length > 0 && (
+              <>
+                {paper.categories
+                  .filter(c => c !== paper.category)
+                  .slice(0, 2)
+                  .map(cat => (
+                    <Badge key={cat} variant="outline" className="font-normal rounded-md px-1.5 py-0 text-[10px] text-muted-foreground border-muted-foreground/30">
+                      {cat}
+                    </Badge>
+                  ))}
+                {paper.categories.filter(c => c !== paper.category).length > 2 && (
+                   <span className="text-[10px] text-muted-foreground">+{paper.categories.filter(c => c !== paper.category).length - 2}</span>
+                )}
+              </>
+            )}
             {paper.is_ingested ? (
               <div title="Indexed for Global Chat">
                 <Brain className="w-4 h-4 text-green-500" />

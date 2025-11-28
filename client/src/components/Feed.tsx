@@ -1,11 +1,12 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Paper } from '../types';
 import { PaperCard } from './PaperCard';
 import AnimatedCube from './AnimatedCube';
-import { Search } from 'lucide-react';
+import { Search, Loader2 } from 'lucide-react';
 
 const API_URL = 'http://localhost:8000';
+const LIMIT = 24;
 
 interface FeedProps {
   searchQuery: string;
@@ -16,13 +17,21 @@ interface FeedProps {
 export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
   const [papers, setPapers] = useState<Paper[]>([]);
   const [likedPaperIds, setLikedPaperIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false); // Initial load
+  const [loadingMore, setLoadingMore] = useState(false); // Pagination load
   const [error, setError] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(true);
+  const observerTarget = useRef<HTMLDivElement>(null);
 
-  const fetchPapers = useCallback(async () => {
+  // Debounce ref for search
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const fetchPapers = useCallback(async (offsetArg: number, isReset: boolean = false) => {
     try {
-      setLoading(true);
+      if (offsetArg === 0) setLoading(true);
+      else setLoadingMore(true);
+      
       setError(null);
       
       const url = new URL(`${API_URL}/papers/feed`);
@@ -32,7 +41,8 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
       if (category) {
           url.searchParams.append('category', category);
       }
-      url.searchParams.append('limit', '24');
+      url.searchParams.append('limit', LIMIT.toString());
+      url.searchParams.append('offset', offsetArg.toString());
 
       const response = await fetch(url.toString());
       if (!response.ok) {
@@ -40,16 +50,25 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
       }
       
       const data = await response.json();
-      setPapers(data);
+      
+      if (isReset) {
+          setPapers(data);
+      } else {
+          setPapers(prev => [...prev, ...data]);
+      }
+      
+      setHasMore(data.length === LIMIT);
 
     } catch (err: any) {
       console.error("Fetch error:", err);
       setError(err.message || 'Failed to fetch papers');
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }, [searchQuery, category]);
 
+  // Initial Auth & Likes
   useEffect(() => {
     async function init() {
         const { data: { user } } = await supabase.auth.getUser();
@@ -78,18 +97,51 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
     return () => {
         authListener.subscription.unsubscribe();
     };
-
   }, []);
 
+  // Search/Category Change Effect
   useEffect(() => {
-      // Debounce fetch if needed, but for now direct call is fine or we can rely on parent debounce if moved.
-      // Since input is now local to this view, we might want to debounce here or in the input handler.
-      // For simplicity, we fetch on effect.
-      const timer = setTimeout(() => {
-          fetchPapers();
+      // Clear timeout if exists (debounce)
+      if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+
+      // Reset state immediately for better UX
+      // setPapers([]); // Optional: clearing causes flicker, maybe keep old until new arrives?
+      setHasMore(true);
+
+      searchTimeoutRef.current = setTimeout(() => {
+          fetchPapers(0, true);
       }, 300);
-      return () => clearTimeout(timer);
+
+      return () => {
+          if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+      };
   }, [fetchPapers]);
+
+  // Infinite Scroll Observer
+  useEffect(() => {
+      const observer = new IntersectionObserver(
+          entries => {
+              if (entries[0].isIntersecting && hasMore && !loading && !loadingMore) {
+                  // Calculate next offset based on current papers length
+                  // Note: We use a functional update or ref to get latest papers length if needed,
+                  // but papers dependency in effect restarts observer which is fine.
+                  fetchPapers(papers.length, false);
+              }
+          },
+          { threshold: 0.5 }
+      );
+
+      if (observerTarget.current) {
+          observer.observe(observerTarget.current);
+      }
+
+      return () => {
+          if (observerTarget.current) {
+              observer.unobserve(observerTarget.current);
+          }
+      };
+  }, [hasMore, loading, loadingMore, papers.length, fetchPapers]);
+
 
   const handleLike = async (paperId: string, liked: boolean) => {
       if (!userId) {
@@ -155,12 +207,12 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
             <div className="container px-4">
                 <div className="text-center text-red-500 p-8 bg-red-50 border border-red-200 rounded-xl mx-auto max-w-2xl">
                     <p className="font-medium">Error: {error}</p>
-                    <button onClick={() => fetchPapers()} className="mt-4 text-sm underline text-red-700">Retry</button>
+                    <button onClick={() => fetchPapers(0, true)} className="mt-4 text-sm underline text-red-700">Retry</button>
                 </div>
             </div>
         )}
 
-        {/* Loading State */}
+        {/* Loading State (Initial) */}
         {loading && papers.length === 0 && (
             <div className="flex justify-center items-center h-40">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-gray-900"></div>
@@ -187,6 +239,19 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
                     />
                 ))}
             </div>
+            
+            {/* Sentinel / Load More Spinner */}
+            {hasMore && !loading && (
+                <div ref={observerTarget} className="h-20 flex justify-center items-center mt-4">
+                     {loadingMore && <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />}
+                </div>
+            )}
+             {/* End of Feed indicator (optional) */}
+             {!hasMore && papers.length > 0 && (
+                <div className="text-center text-muted-foreground text-sm py-8">
+                    You've reached the end of the feed.
+                </div>
+            )}
         </div>
     </div>
   );

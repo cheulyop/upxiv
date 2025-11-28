@@ -7,5 +7,6 @@ export interface Paper {
     updated_at: string;
     pdf_url: string;
     category: string;
+    categories: string[];
     is_ingested?: boolean;
 }

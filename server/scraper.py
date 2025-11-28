@@ -28,7 +28,8 @@ class ArxivScraper:
                 "published_at": result.published,
                 "updated_at": result.updated,
                 "pdf_url": result.pdf_url,
-                "category": result.primary_category
+                "category": result.primary_category,
+                "categories": result.categories
             })
         
         return papers
