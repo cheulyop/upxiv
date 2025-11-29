@@ -40,7 +40,7 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
                   .filter(c => c !== paper.category)
                   .slice(0, 2)
                   .map(cat => (
-                    <Badge key={cat} variant="outline" className="font-normal rounded-md px-1.5 py-0 text-[10px] text-muted-foreground border-muted-foreground/30">
+                    <Badge key={cat} variant="outline" className="font-normal rounded-md px-2.5 py-0.5 text-muted-foreground border-muted-foreground/30">
                       {cat}
                     </Badge>
                   ))}

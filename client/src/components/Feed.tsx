@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Paper } from '../types';
 import { PaperCard } from './PaperCard';
-import AnimatedCube from './AnimatedCube';
 import { Search, Loader2, RefreshCw } from 'lucide-react';
 import { formatRelativeTime } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
@@ -182,20 +181,13 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
         {/* Hero Section (Reduced Height) */}
         <div className="relative overflow-hidden bg-background pt-4 md:pt-6 pb-4 border-b border-border">
             <div className="container px-6 relative z-10">
-                <div className="grid gap-4 lg:grid-cols-2 lg:gap-8 items-center">
-                    <div className="flex flex-col justify-center space-y-2">
-                        <h1 className="text-xl font-bold tracking-tighter sm:text-2xl xl:text-3xl/none bg-clip-text text-transparent bg-gradient-to-r from-foreground to-muted-foreground">
-                            Learn Research Papers
-                        </h1>
-                        <p className="max-w-[600px] text-muted-foreground text-xs md:text-sm leading-relaxed">
-                            Curated ArXiv papers powered by AI. Discover, read, and track the latest research.
-                        </p>
-                    </div>
-                    
-                    {/* Animated Cube (Scaled Down) */}
-                    <div className="flex justify-center lg:justify-end items-center py-2 lg:py-0">
-                        <AnimatedCube className="h-32 w-32 min-h-[128px]" />
-                    </div>
+                <div className="flex flex-col justify-center space-y-2">
+                    <h1 className="text-xl font-bold tracking-tighter sm:text-2xl xl:text-3xl/none bg-clip-text text-transparent bg-gradient-to-r from-foreground to-muted-foreground">
+                        Learn Research Papers
+                    </h1>
+                    <p className="max-w-[600px] text-muted-foreground text-xs md:text-sm leading-relaxed">
+                        Curated ArXiv papers powered by AI. Discover, read, and track the latest research.
+                    </p>
                 </div>
             </div>
         </div>
@@ -213,7 +205,7 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
                 />
             </div>
             {lastUpdated && (
-                <div className="flex-shrink-0 flex items-center text-[10px] text-muted-foreground/80 bg-secondary/50 px-3 py-1.5 rounded-full" title={new Date(lastUpdated).toLocaleString()}>
+                <div className="flex-shrink-0 flex items-center text-[10px] text-muted-foreground bg-muted px-3 py-1.5 rounded-full" title={new Date(lastUpdated).toLocaleString()}>
                     <RefreshCw className="w-3 h-3 mr-1.5 opacity-70" />
                     Updated {formatRelativeTime(lastUpdated)}
                 </div>

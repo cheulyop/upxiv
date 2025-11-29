@@ -108,7 +108,7 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
               to="/" 
               className={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                isHome ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
+                isHome ? "bg-secondary-background text-secondary-foreground" : "text-muted-foreground hover:bg-secondary-background/60 hover:text-foreground"
               )}
             >
                 <LayoutGrid className="w-4 h-4" />
@@ -118,14 +118,14 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
               to="/library" 
               className={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                location.pathname === '/library' ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
+                location.pathname === '/library' ? "bg-secondary-background text-secondary-foreground" : "text-muted-foreground hover:bg-secondary-background/60 hover:text-foreground"
               )}
             >
                 <Library className="w-4 h-4" />
                 My Library
             </Link>
              <button 
-              className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-muted-foreground hover:bg-secondary/80 hover:text-foreground transition-colors text-left"
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-muted-foreground hover:bg-secondary-background/60 hover:text-foreground transition-colors text-left"
             >
                 <Settings className="w-4 h-4" />
                 Settings
@@ -146,13 +146,13 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
                   className={cn(
                     "w-full px-3 py-2 text-xs font-medium rounded-md transition-all text-left border-2 border-transparent flex justify-between items-center group",
                     selectedCategory === null && isHome
-                      ? "bg-secondary text-foreground font-bold" 
-                      : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
+                      ? "bg-secondary-background text-secondary-foreground font-bold" 
+                      : "text-muted-foreground hover:bg-secondary-background/60 hover:text-foreground"
                   )}
                   onClick={() => handleCategoryClick(null)}
                >
                    All Categories
-                   {selectedCategory === null && isHome && <ChevronRight className="w-3 h-3 text-foreground" />}
+                   {selectedCategory === null && isHome && <ChevronRight className="w-3 h-3 text-secondary-foreground" />}
                </button>
                {categories.map((cat) => (
                  <button 
@@ -160,8 +160,8 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
                    className={cn(
                      "w-full px-3 py-2 text-xs font-medium rounded-md transition-all text-left border-2 border-transparent flex justify-between items-center group",
                       selectedCategory === cat.id && isHome
-                          ? "bg-secondary text-foreground font-bold"
-                          : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
+                          ? "bg-secondary-background text-secondary-foreground font-bold"
+                          : "text-muted-foreground hover:bg-secondary-background/60 hover:text-foreground"
                    )}
                    onClick={() => handleCategoryClick(cat.id)}
                  >
@@ -169,7 +169,7 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
                       <span className="font-bold">{cat.id}</span>
                       {cat.label !== cat.id && <span className="ml-1 opacity-75 hidden xl:inline"> - {cat.label}</span>}
                    </span>
-                   {selectedCategory === cat.id && isHome && <ChevronRight className="w-3 h-3 text-foreground" />}
+                   {selectedCategory === cat.id && isHome && <ChevronRight className="w-3 h-3 text-secondary-foreground" />}
                  </button>
                ))}
             </div>
@@ -212,7 +212,7 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
       </div>
 
       {/* 3. User Auth (Bottom) */}
-      <div className="p-5 border-t border-border bg-secondary/20 flex-shrink-0">
+      <div className="p-5 border-t border-border bg-muted/40 flex-shrink-0">
         {user ? (
             <div className="flex items-center gap-3">
                 <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
