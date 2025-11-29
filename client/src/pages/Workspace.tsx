@@ -80,6 +80,11 @@ export default function Workspace() {
             const newSessionId = res.headers.get('X-Session-ID');
             if (newSessionId && !sessionId) {
                 setSessionId(newSessionId);
+                // Update URL without reloading
+                setSearchParams(prev => {
+                    prev.set('session_id', newSessionId);
+                    return prev;
+                });
             }
 
             const reader = res.body.getReader();
