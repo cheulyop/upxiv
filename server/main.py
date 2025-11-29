@@ -325,7 +325,7 @@ async def get_chat_sessions(user_id: str = Query(..., description="User ID")):
 @app.get("/chat/sessions/{session_id}/messages", response_model=List[ChatMessage])
 async def get_chat_messages(session_id: str):
     try:
-        response = supabase.table("chat_messages").select("*").eq("session_id", session_id).order("created_at", asc=True).execute()
+        response = supabase.table("chat_messages").select("*").eq("session_id", session_id).order("created_at", desc=False).execute()
         return response.data
     except Exception as e:
         print(f"Error fetching chat messages: {e}")
