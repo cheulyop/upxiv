@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { MessageCircle, X, Send, Plus, History, Loader2, Bot, User } from 'lucide-react';
+import { MessageCircle, X, Send, Plus, History, Loader2, Bot, User, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -178,8 +178,8 @@ export function GlobalChatBubble() {
                 <div className="flex items-center justify-between p-4 border-b border-border bg-muted/80 backdrop-blur">
                     <div className="flex items-center gap-2">
                         {isHistoryOpen ? (
-                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsHistoryOpen(false)}>
-                                <X className="h-4 w-4" />
+                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" onClick={() => setIsHistoryOpen(false)}>
+                                <ChevronLeft className="h-4 w-4" />
                             </Button>
                         ) : (
                             <div className="flex items-center gap-2">
@@ -192,7 +192,7 @@ export function GlobalChatBubble() {
                             <Button 
                                 variant="ghost" 
                                 size="icon" 
-                                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                                className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted"
                                 onClick={() => setIsHistoryOpen(true)}
                                 title="Chat History"
                             >
@@ -202,7 +202,7 @@ export function GlobalChatBubble() {
                         <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-8 w-8 text-muted-foreground hover:text-foreground" 
+                            className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted" 
                             onClick={() => setIsOpen(false)}
                         >
                             <X className="h-4 w-4" />
@@ -216,7 +216,7 @@ export function GlobalChatBubble() {
                         <div className="absolute inset-0 overflow-y-auto p-2 space-y-2">
                             <Button 
                                 variant="outline" 
-                                className="w-full justify-start gap-2 mb-4 border-dashed border-border" 
+                                className="w-full justify-start gap-2 mb-4 border-dashed border-border hover:bg-muted" 
                                 onClick={startNewChat}
                             >
                                 <Plus className="h-4 w-4" />
@@ -230,7 +230,7 @@ export function GlobalChatBubble() {
                                         key={session.id}
                                         onClick={() => loadSession(session.id)}
                                         className={cn(
-                                            "w-full text-left p-3 rounded-lg text-sm hover:bg-secondary transition-colors border border-transparent",
+                                            "w-full text-left p-3 rounded-lg text-sm hover:bg-muted transition-colors border border-transparent",
                                             currentSessionId === session.id && "bg-primary/10 border-primary/20 text-primary"
                                         )}
                                     >
