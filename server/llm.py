@@ -1,6 +1,6 @@
 import os
-from openai import OpenAI
-from typing import List, Dict, Optional, Generator
+from openai import AsyncOpenAI
+from typing import List, Dict, Optional, AsyncGenerator
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -11,18 +11,18 @@ class LLMService:
         if not api_key:
             raise ValueError("UPSTAGE_API_KEY is not set")
             
-        self.client = OpenAI(
+        self.client = AsyncOpenAI(
             api_key=api_key,
             base_url="https://api.upstage.ai/v1/solar"
         )
         self.model = "solar-pro" # Alias for latest stable pro model
 
-    def chat_stream(
+    async def chat_stream(
         self, 
         messages: List[Dict[str, str]], 
         context_text: Optional[str] = None,
         rag_context: Optional[str] = None
-    ) -> Generator[str, None, None]:
+    ) -> AsyncGenerator[str, None]:
         """
         Stream chat completion.
         
@@ -46,13 +46,13 @@ class LLMService:
         full_messages = [{"role": "system", "content": system_content}] + messages
 
         try:
-            stream = self.client.chat.completions.create(
+            stream = await self.client.chat.completions.create(
                 model=self.model,
                 messages=full_messages,
                 stream=True
             )
             
-            for chunk in stream:
+            async for chunk in stream:
                 if chunk.choices[0].delta.content:
                     yield chunk.choices[0].delta.content
                     
