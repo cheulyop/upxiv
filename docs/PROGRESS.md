@@ -1,7 +1,7 @@
 # Project Progress
 
-**Current Status**: **UI Polish & UX Refinement**
-Refined user interface for a professional, research-focused aesthetic. Improved hover states, iconography, and chat history navigation.
+**Current Status**: **Bug Fixes & Stabilization**
+Resolved critical bugs in chat functionality: fixed server-side crash on history load and client-side double-avatar glitch during streaming.
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
@@ -14,6 +14,7 @@ Refined user interface for a professional, research-focused aesthetic. Improved 
 
 ## History Summary
 
+- **2025-11-29**: [Bug Fixes - Chat & Server](../history/SUMMARY-2025-11-29-bugfixes-chat-and-server.md) — Fixed server 500 error on chat history and client-side chat stream UI glitch.
 - **2025-11-29**: [Professional UI Refinement](../history/SUMMARY-2025-11-29-ui-polish.md) — Improved visual hierarchy with lighter hover states, professional iconography (Sparkles, Bookmark), and streamlined chat navigation.
 - **2025-11-29**: [Design System Integration](../history/SUMMARY-2025-11-29-design-system-integration.md) — Integrated `@upstageai/ui`, configured Tailwind variables, and polished UI (Sidebar, Feed, Chat Bubble) with Animated Cube branding.
 - **2025-11-29**: [Visual Polish](../history/SUMMARY-2025-11-29-visual-polish.md) — Applied "Warm Clean" theme (off-white background, semantic colors) across the app.
