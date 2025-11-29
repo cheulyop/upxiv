@@ -1,9 +1,7 @@
 # Project Progress
 
-**Current Status**: **UI Visual Polish**
-We applied a "Warm Clean" visual style inspired by `cryptocourse.dev`.
-- **Theme**: Updated Tailwind config to use a warm off-white palette.
-- **Refactor**: Converted Sidebar, Feed, and Chat UI to use semantic CSS variables.
+**Current Status**: **Design System Integration**
+Integrated official `@upstageai/ui` design system and polished UI to match "Warm Clean" aesthetic with Upstage branding elements (Animated Cube).
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
@@ -16,6 +14,7 @@ We applied a "Warm Clean" visual style inspired by `cryptocourse.dev`.
 
 ## History Summary
 
+- **2025-11-29**: [Design System Integration](../history/SUMMARY-2025-11-29-design-system-integration.md) — Integrated `@upstageai/ui`, configured Tailwind variables, and polished UI (Sidebar, Feed, Chat Bubble) with Animated Cube branding.
 - **2025-11-29**: [Visual Polish](../history/SUMMARY-2025-11-29-visual-polish.md) — Applied "Warm Clean" theme (off-white background, semantic colors) across the app.
 - **2025-11-29**: [Sidebar & Library Polish](../history/SUMMARY-2025-11-29-sidebar-and-library-updates.md) — Implemented global sidebar, delete chat, and dynamic library filters.
 - **2025-11-29**: [Chat History Integration](../history/SUMMARY-2025-11-29-chat-history-integration.md) — Implemented Sidebar history list and Workspace session resumption.
@@ -39,4 +38,4 @@ We applied a "Warm Clean" visual style inspired by `cryptocourse.dev`.
 - **2025-11-27**: [Database Recovery & Security](../history/SUMMARY-2025-11-27-database-recovery.md) — Created new project `ews-hackathon`, enabled RLS via migration `20251127000000_enable_rls.sql`, and ingested 10 papers.
 - **2025-11-26**: [Server API & Vector Search](../history/SUMMARY-2025-11-26-server-api.md) — Implemented `/papers/feed` with vector search, added `match_papers` RPC, and connected Client Feed to Server API.
 - **2025-11-20**: [Client MVP Complete](../history/SUMMARY-2025-11-20-session-2-client.md) — Frontend built with React, Tailwind, and Supabase Auth.
-- **2025-11-20**: [Master Plan](../history/PLAN-2025-11-20-master.md) — Defined project goals, features, and architecture.
+- **2025-11-20**: [Master Plan](../history/PLAN-2025-11-20-master.md) — Defined project goals, features, and architecture summary.
