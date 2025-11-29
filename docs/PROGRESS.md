@@ -1,15 +1,14 @@
 # Project Progress
 
-**Current Status**: **User Identity & Personalization**
-We implemented the full authentication flow, user library, and persistent chat history.
-- **Frontend**: Added Auth Context, Login Modal, Sidebar User Profile, and updated Library/Feed.
-- **Backend**: Added Chat Sessions/Messages tables and endpoints.
-- **Chat**: Implemented Global Chat History UI and Session Persistence in Workspace.
-- **Auth**: Added Google Sign-In support.
+**Current Status**: **Sidebar & Library Polish**
+We refined the UX for the sidebar, library, and chat history management.
+- **Frontend**: Global Sidebar with context-aware category filtering, dynamic category lists per page, and "Delete Chat" UI.
+- **Backend**: Endpoint for deleting chat sessions.
+- **Refactor**: Lifted category state to RootLayout for cross-page persistence.
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
-2.  **Recommendation Engine**: Start working on personalized recommendations.
+2.  **Recommendation Engine**: Implement personalized "For You" feed.
 
 **Backlog**:
 - **Daily Digest**: Implement daily summary logic.
@@ -18,6 +17,7 @@ We implemented the full authentication flow, user library, and persistent chat h
 
 ## History Summary
 
+- **2025-11-29**: [Sidebar & Library Polish](../history/SUMMARY-2025-11-29-sidebar-and-library-updates.md) — Implemented global sidebar, delete chat, and dynamic library filters.
 - **2025-11-29**: [Chat History Integration](../history/SUMMARY-2025-11-29-chat-history-integration.md) — Implemented Sidebar history list and Workspace session resumption.
 - **2025-11-29**: [User Profile Trigger Fix](../history/SUMMARY-2025-11-29-user-profile-trigger.md) — Fixed foreign key issues by auto-creating profiles on signup.
 - **2025-11-29**: [Google Sign-In & Build Fixes](../history/SUMMARY-2025-11-29-google-signin.md) — Added Google OAuth and fixed production build errors.
