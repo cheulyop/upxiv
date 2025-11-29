@@ -4,19 +4,22 @@ import Home from '@/pages/Home'
 import Library from '@/pages/Library'
 import Workspace from '@/pages/Workspace'
 import { AuthProvider } from '@/context/AuthContext'
+import { ChatUIProvider } from '@/context/ChatUIContext'
 
 function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<RootLayout />}>
-            <Route path="/" element={<Home />} />
-            <Route path="/library" element={<Library />} />
-            <Route path="/paper/:id" element={<Workspace />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <ChatUIProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<RootLayout />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/library" element={<Library />} />
+              <Route path="/paper/:id" element={<Workspace />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </ChatUIProvider>
     </AuthProvider>
   )
 }

@@ -1,31 +1,55 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, MessageSquare, Globe, Send } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Globe, Send, History, Plus, Clock, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Paper } from '@/types';
 import AnimatedCube from '@/components/AnimatedCube';
 import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/button';
+
+interface ChatSession {
+    id: string;
+    title: string;
+    updated_at: string;
+    mode: 'global' | 'paper';
+}
 
 export default function Workspace() {
     const { id } = useParams();
-    const [, setSearchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const sessionIdParam = searchParams.get('session_id');
+    
     const [paper, setPaper] = useState<Paper | null>(null);
     const [loading, setLoading] = useState(true);
     const [chatMode, setChatMode] = useState<'paper' | 'global'>('paper');
-    const [messages, setMessages] = useState<{role: 'user' | 'ai', text: string}[]>([
-        { role: 'ai', text: 'Hello! I can help you understand this paper. Ask me anything about the methodology, results, or specific equations.' }
-    ]);
+    
+    // Chat State
+    const [messages, setMessages] = useState<{role: 'user' | 'ai', text: string}[]>([]);
     const [input, setInput] = useState('');
-    const [sessionId, setSessionId] = useState<string | null>(null);
+    const [sessionId, setSessionId] = useState<string | null>(sessionIdParam);
+    const [historyOpen, setHistoryOpen] = useState(false);
+    const [paperSessions, setPaperSessions] = useState<ChatSession[]>([]);
+    
     const scrollRef = useRef<HTMLDivElement>(null);
     const { user } = useAuth();
 
+    // Reset state when paper ID changes or session ID changes
     useEffect(() => {
         if (id) {
             fetchPaper(id);
+            // If session ID provided in URL, load it. Otherwise default welcome.
+            if (sessionIdParam) {
+                setSessionId(sessionIdParam);
+                loadSessionMessages(sessionIdParam);
+            } else {
+                setSessionId(null);
+                setMessages([
+                    { role: 'ai', text: 'Hello! I can help you understand this paper. Ask me anything about the methodology, results, or specific equations.' }
+                ]);
+            }
         }
-    }, [id]);
+    }, [id, sessionIdParam]);
 
     useEffect(() => {
         if (scrollRef.current) {
@@ -45,6 +69,59 @@ export default function Workspace() {
         } finally {
             setLoading(false);
         }
+    };
+
+    const fetchPaperSessions = async () => {
+        if (!user || !id) return;
+        try {
+            const res = await fetch(`http://localhost:8000/chat/sessions?user_id=${user.id}`);
+            if (res.ok) {
+                const data = await res.json();
+                // Client-side filter for now since the API returns all user sessions
+                const relevant = data.filter((s: any) => s.paper_id === id);
+                setPaperSessions(relevant);
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const loadSessionMessages = async (sid: string) => {
+        try {
+            const res = await fetch(`http://localhost:8000/chat/sessions/${sid}/messages`);
+            if (res.ok) {
+                const data = await res.json();
+                setMessages(data.map((m: any) => ({ 
+                    role: m.role === 'assistant' ? 'ai' : 'user', 
+                    text: m.content 
+                })));
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const handleHistoryToggle = () => {
+        if (!historyOpen) {
+            fetchPaperSessions();
+        }
+        setHistoryOpen(!historyOpen);
+    };
+
+    const switchSession = (sid: string) => {
+        setSearchParams(params => {
+            params.set('session_id', sid);
+            return params;
+        });
+        setHistoryOpen(false);
+    };
+
+    const handleNewChat = () => {
+        setSearchParams(params => {
+            params.delete('session_id');
+            return params;
+        });
+        setHistoryOpen(false);
     };
 
     const handleSend = async () => {
@@ -124,10 +201,6 @@ export default function Workspace() {
     );
     if (!paper) return <div className="flex h-screen items-center justify-center">Paper not found</div>;
 
-    // Transform generic PDF URL to embeddable version if needed (ArXiv specific)
-    // ArXiv URLs are usually https://arxiv.org/pdf/xxxx.xxxx
-    // Sometimes adding .pdf helps, or using a different viewer.
-    // We will use the raw URL for now.
     const pdfUrl = paper.pdf_url;
 
     return (
@@ -162,12 +235,61 @@ export default function Workspace() {
             </div>
 
             {/* Right Pane: Chat (40%) */}
-            <div className="w-[40%] flex flex-col h-full bg-card">
+            <div className="w-[40%] flex flex-col h-full bg-card relative">
                 
+                {/* Chat Header Controls */}
+                <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-card">
+                    <div className="text-sm font-medium text-muted-foreground">
+                        Research Assistant
+                    </div>
+                    <div className="flex items-center gap-1">
+                        {user && (
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={handleHistoryToggle}>
+                                <History className="w-4 h-4" />
+                            </Button>
+                        )}
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={handleNewChat} title="New Chat">
+                            <Plus className="w-4 h-4" />
+                        </Button>
+                    </div>
+                </div>
+
+                {/* History Popover (Absolute) */}
+                {historyOpen && (
+                    <div className="absolute top-12 right-2 w-64 bg-card border border-border rounded-lg shadow-xl z-20 max-h-[300px] flex flex-col animate-in fade-in zoom-in-95 duration-200">
+                        <div className="flex items-center justify-between p-3 border-b border-border bg-muted/30">
+                            <span className="text-xs font-semibold">Previous Chats</span>
+                            <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => setHistoryOpen(false)}>
+                                <X className="w-3 h-3" />
+                            </Button>
+                        </div>
+                        <div className="overflow-y-auto p-1">
+                            {paperSessions.length === 0 ? (
+                                <div className="text-center py-4 text-xs text-muted-foreground">No history for this paper.</div>
+                            ) : (
+                                paperSessions.map(session => (
+                                    <button
+                                        key={session.id}
+                                        onClick={() => switchSession(session.id)}
+                                        className={`w-full text-left p-2 rounded text-xs hover:bg-muted transition-colors truncate ${
+                                            sessionId === session.id ? 'bg-primary/10 text-primary font-medium' : 'text-foreground'
+                                        }`}
+                                    >
+                                        {session.title}
+                                        <div className="text-[10px] text-muted-foreground mt-0.5">
+                                            {new Date(session.updated_at).toLocaleDateString()}
+                                        </div>
+                                    </button>
+                                ))
+                            )}
+                        </div>
+                    </div>
+                )}
+
                 {/* Chat Messages */}
                 <div 
                     ref={scrollRef}
-                    className="flex-1 overflow-y-auto p-4 space-y-4 pt-14"
+                    className="flex-1 overflow-y-auto p-4 space-y-4"
                 >
                     {messages.map((msg, idx) => (
                         <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>

@@ -1,9 +1,10 @@
-import { BookOpen, ChevronRight, LayoutGrid, Library, Settings, LogOut, User as UserIcon, MessageSquare, Trash2 } from 'lucide-react';
+import { BookOpen, ChevronRight, LayoutGrid, Library, Settings, LogOut, User as UserIcon, MessageSquare, Trash2, Globe, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { AuthModal } from '@/components/AuthModal';
+import { useChatUI } from '@/context/ChatUIContext';
 
 const API_URL = 'http://localhost:8000';
 
@@ -23,18 +24,17 @@ interface ChatSession {
     title: string;
     paper_id: string | null;
     updated_at: string;
+    mode: 'global' | 'paper';
 }
 
 export function Sidebar({ selectedCategory, setSelectedCategory, categories }: SidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { openBubble } = useChatUI();
   const isHome = location.pathname === '/';
-  // const [categories, setCategories] = useState<Category[]>([]); // Removed internal state
   const [recentChats, setRecentChats] = useState<ChatSession[]>([]);
   const { user, signOut } = useAuth();
   const [isAuthOpen, setIsAuthOpen] = useState(false);
-
-  // Removed internal fetchCategories useEffect
 
   // Fetch recent chats when user logs in
   useEffect(() => {
@@ -47,8 +47,7 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
               const res = await fetch(`${API_URL}/chat/sessions?user_id=${user.id}`);
               if (res.ok) {
                   const data = await res.json();
-                  // Filter for paper chats only for now
-                  setRecentChats(data.filter((s: ChatSession) => s.paper_id));
+                  setRecentChats(data);
               }
           } catch (error) {
               console.error("Failed to fetch chats", error);
@@ -77,10 +76,6 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
               setRecentChats(prev => prev.filter(c => c.id !== sessionId));
               // If we are currently on the deleted chat, navigate away
               if (location.search.includes(sessionId)) {
-                   // Remove session_id from URL but keep paper path if on paper page, 
-                   // or just go home? Let's keep it simple: refresh page or remove param.
-                   // Actually, if we delete the session, the context is gone.
-                   // Navigating to the same paper without session_id starts a new chat.
                    const params = new URLSearchParams(location.search);
                    if (params.get('session_id') === sessionId) {
                        params.delete('session_id');
@@ -183,29 +178,56 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
                       <h2 className="text-xs font-bold text-foreground uppercase tracking-wide">Recent Research</h2>
                   </div>
                   <div className="space-y-1">
-                      {recentChats.map(chat => (
-                          <div key={chat.id} className="group relative flex items-center">
-                              <Link
-                                  to={`/paper/${chat.paper_id}?session_id=${chat.id}`}
-                                  className={cn(
-                                      "block w-full px-3 py-2 text-xs font-medium rounded-md transition-all text-left truncate pr-8",
-                                      location.search.includes(chat.id) 
-                                        ? "bg-primary/10 text-primary font-semibold" 
-                                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                                  )}
-                                  title={chat.title}
-                              >
-                                  {chat.title}
-                              </Link>
-                              <button
-                                  onClick={(e) => deleteChat(e, chat.id)}
-                                  className="absolute right-1 p-1.5 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 rounded-md opacity-0 group-hover:opacity-100 transition-all"
-                                  title="Delete chat"
-                              >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                          </div>
-                      ))}
+                      {recentChats.map(chat => {
+                          const isPaper = chat.mode === 'paper' && chat.paper_id;
+                          
+                          if (isPaper) {
+                              return (
+                                <div key={chat.id} className="group relative flex items-center">
+                                    <Link
+                                        to={`/paper/${chat.paper_id}?session_id=${chat.id}`}
+                                        className={cn(
+                                            "flex items-center w-full px-3 py-2 text-xs font-medium rounded-md transition-all text-left truncate pr-8",
+                                            location.search.includes(chat.id) 
+                                                ? "bg-primary/10 text-primary font-semibold" 
+                                                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        )}
+                                        title={chat.title}
+                                    >
+                                        <FileText className="w-3 h-3 mr-2 shrink-0 opacity-70" />
+                                        <span className="truncate">{chat.title}</span>
+                                    </Link>
+                                    <button
+                                        onClick={(e) => deleteChat(e, chat.id)}
+                                        className="absolute right-1 p-1.5 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 rounded-md opacity-0 group-hover:opacity-100 transition-all"
+                                        title="Delete chat"
+                                    >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
+                              );
+                          } else {
+                              return (
+                                <div key={chat.id} className="group relative flex items-center">
+                                    <button
+                                        onClick={() => openBubble(chat.id)}
+                                        className="flex items-center w-full px-3 py-2 text-xs font-medium rounded-md transition-all text-left truncate pr-8 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        title={chat.title}
+                                    >
+                                        <Globe className="w-3 h-3 mr-2 shrink-0 opacity-70" />
+                                        <span className="truncate">{chat.title}</span>
+                                    </button>
+                                    <button
+                                        onClick={(e) => deleteChat(e, chat.id)}
+                                        className="absolute right-1 p-1.5 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 rounded-md opacity-0 group-hover:opacity-100 transition-all"
+                                        title="Delete chat"
+                                    >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
+                              );
+                          }
+                      })}
                   </div>
               </div>
           )}

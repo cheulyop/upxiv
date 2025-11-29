@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { MessageCircle, X, Send, Plus, History, Loader2, Bot, User, ChevronLeft } from 'lucide-react';
+import { MessageCircle, X, Send, Plus, History, Loader2, Bot, User, ChevronLeft, Globe, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import AnimatedCube from './AnimatedCube';
+import { useNavigate } from 'react-router-dom';
+import { useChatUI } from '@/context/ChatUIContext';
 
 const API_URL = 'http://localhost:8000';
 
@@ -20,10 +22,12 @@ interface Session {
     id: string;
     title: string;
     updated_at: string;
+    mode: 'global' | 'paper';
+    paper_id?: string;
 }
 
 export function GlobalChatBubble() {
-    const [isOpen, setIsOpen] = useState(false);
+    const { isBubbleOpen, openBubble, closeBubble, activeBubbleSessionId } = useChatUI();
     const [isHistoryOpen, setIsHistoryOpen] = useState(false);
     const [input, setInput] = useState('');
     const [messages, setMessages] = useState<Message[]>([]);
@@ -33,8 +37,16 @@ export function GlobalChatBubble() {
     const [isStreaming, setIsStreaming] = useState(false);
     
     const { user } = useAuth();
+    const navigate = useNavigate();
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+
+    // Sync context active session with local state
+    useEffect(() => {
+        if (activeBubbleSessionId) {
+            loadSession(activeBubbleSessionId);
+        }
+    }, [activeBubbleSessionId]);
 
     // Scroll to bottom
     const scrollToBottom = () => {
@@ -47,17 +59,17 @@ export function GlobalChatBubble() {
 
     // Focus input on open
     useEffect(() => {
-        if (isOpen) {
+        if (isBubbleOpen) {
             setTimeout(() => inputRef.current?.focus(), 100);
         }
-    }, [isOpen]);
+    }, [isBubbleOpen]);
 
     // Fetch Sessions
     useEffect(() => {
-        if (isOpen && isHistoryOpen && user) {
+        if (isBubbleOpen && isHistoryOpen && user) {
             fetchSessions();
         }
-    }, [isOpen, isHistoryOpen, user]);
+    }, [isBubbleOpen, isHistoryOpen, user]);
 
     const fetchSessions = async () => {
         if (!user) return;
@@ -69,6 +81,17 @@ export function GlobalChatBubble() {
             }
         } catch (e) {
             console.error(e);
+        }
+    };
+
+    const handleSessionClick = (session: Session) => {
+        if (session.mode === 'paper' && session.paper_id) {
+            // Navigate to paper workspace
+            navigate(`/paper/${session.paper_id}?session_id=${session.id}`);
+            closeBubble();
+        } else {
+            // Load global session in bubble
+            openBubble(session.id); // This updates context, triggers useEffect -> loadSession
         }
     };
 
@@ -111,7 +134,7 @@ export function GlobalChatBubble() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     messages: messages.concat([{ role: 'user', content: userMsg }]),
-                    mode: 'global',
+                    mode: 'global', // Bubble is always global mode
                     user_id: user?.id,
                     session_id: currentSessionId
                 })
@@ -157,11 +180,11 @@ export function GlobalChatBubble() {
         }
     };
 
-    if (!isOpen) {
+    if (!isBubbleOpen) {
         return (
             <div className="fixed bottom-6 right-6 z-50">
                 <Button 
-                    onClick={() => setIsOpen(true)}
+                    onClick={() => openBubble()}
                     size="icon" 
                     className="h-14 w-14 rounded-full shadow-lg bg-primary hover:bg-primary/90 text-primary-foreground transition-all hover:scale-105"
                 >
@@ -214,7 +237,7 @@ export function GlobalChatBubble() {
                             variant="ghost" 
                             size="icon" 
                             className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted" 
-                            onClick={() => setIsOpen(false)}
+                            onClick={() => closeBubble()}
                         >
                             <X className="h-4 w-4" />
                         </Button>
@@ -231,15 +254,21 @@ export function GlobalChatBubble() {
                                 sessions.map(session => (
                                     <button
                                         key={session.id}
-                                        onClick={() => loadSession(session.id)}
+                                        onClick={() => handleSessionClick(session)}
                                         className={cn(
-                                            "w-full text-left p-3 rounded-lg text-sm hover:bg-muted transition-colors border border-transparent",
+                                            "w-full text-left p-3 rounded-lg text-sm hover:bg-muted transition-colors border border-transparent flex items-start gap-3",
                                             currentSessionId === session.id && "bg-primary/10 border-primary/20 text-primary"
                                         )}
                                     >
-                                        <div className="font-medium truncate">{session.title}</div>
-                                        <div className="text-[10px] text-muted-foreground mt-1">
-                                            {new Date(session.updated_at).toLocaleDateString()}
+                                        <div className="shrink-0 mt-0.5 text-muted-foreground">
+                                            {session.mode === 'paper' ? <FileText className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <div className="font-medium truncate">{session.title}</div>
+                                            <div className="text-[10px] text-muted-foreground mt-1 flex justify-between">
+                                                <span>{new Date(session.updated_at).toLocaleDateString()}</span>
+                                                {session.mode === 'paper' && <span className="text-primary/70">Open Paper</span>}
+                                            </div>
                                         </div>
                                     </button>
                                 ))
