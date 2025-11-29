@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import AnimatedCube from './AnimatedCube';
 
 const API_URL = 'http://localhost:8000';
 
@@ -182,7 +183,6 @@ export function GlobalChatBubble() {
                             </Button>
                         ) : (
                             <div className="flex items-center gap-2">
-                                <Bot className="h-5 w-5 text-primary" />
                                 <span className="font-semibold text-sm text-foreground">Research Assistant</span>
                             </div>
                         )}
@@ -248,7 +248,7 @@ export function GlobalChatBubble() {
                             <div className="flex-1 overflow-y-auto p-4 space-y-4">
                                 {messages.length === 0 && (
                                     <div className="h-full flex flex-col items-center justify-center text-center p-6 opacity-60">
-                                        <Bot className="h-12 w-12 text-muted-foreground/40 mb-4" />
+                                        <AnimatedCube className="h-24 w-24 mb-4" />
                                         <p className="text-sm font-medium text-muted-foreground">
                                             Ask me anything about the research papers in the database.
                                         </p>
@@ -266,7 +266,7 @@ export function GlobalChatBubble() {
                                             "h-8 w-8 rounded-full flex items-center justify-center shrink-0",
                                             m.role === 'user' ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"
                                         )}>
-                                            {m.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
+                                            {m.role === 'user' ? <User className="h-4 w-4" /> : <AnimatedCube className="h-6 w-6 min-h-0" />}
                                         </div>
                                         <div className={cn(
                                             "rounded-2xl px-4 py-2 max-w-[85%] leading-relaxed",
@@ -291,7 +291,7 @@ export function GlobalChatBubble() {
                                 {isStreaming && (
                                     <div className="flex gap-3 text-sm">
                                         <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                                            <Bot className="h-4 w-4 text-primary" />
+                                            <AnimatedCube className="h-6 w-6 min-h-0" />
                                         </div>
                                         <div className="bg-secondary rounded-2xl px-4 py-2">
                                             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
