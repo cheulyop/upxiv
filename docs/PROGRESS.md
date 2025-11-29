@@ -1,7 +1,7 @@
 # Project Progress
 
-**Current Status**: **Bug Fixes & Stabilization**
-Resolved critical bugs in chat functionality: fixed server-side crash on history load and client-side double-avatar glitch during streaming.
+**Current Status**: **Multi-Session Chat Architecture Implementation**
+Unified chat session management across Workspace, Library, and Global Bubble. Users can now seamlessly switch between global discovery chats and deep-dive paper chats with context-aware history.
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
@@ -14,6 +14,7 @@ Resolved critical bugs in chat functionality: fixed server-side crash on history
 
 ## History Summary
 
+- **2025-11-29**: [Multi-Session Chat Architecture](../history/SUMMARY-2025-11-29-multi-session-architecture.md) — Unified Global Bubble, Workspace, and Library chat interactions with context-aware history and deep linking.
 - **2025-11-29**: [Bug Fixes - Chat & Server](../history/SUMMARY-2025-11-29-bugfixes-chat-and-server.md) — Fixed server 500 error on chat history and client-side chat stream UI glitch.
 - **2025-11-29**: [Professional UI Refinement](../history/SUMMARY-2025-11-29-ui-polish.md) — Improved visual hierarchy with lighter hover states, professional iconography (Sparkles, Bookmark), and streamlined chat navigation.
 - **2025-11-29**: [Design System Integration](../history/SUMMARY-2025-11-29-design-system-integration.md) — Integrated `@upstageai/ui`, configured Tailwind variables, and polished UI (Sidebar, Feed, Chat Bubble) with Animated Cube branding.
