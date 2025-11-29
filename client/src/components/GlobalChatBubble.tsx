@@ -291,7 +291,7 @@ export function GlobalChatBubble() {
                                         </div>
                                     </div>
                                 ))}
-                                {isStreaming && (
+                                {isStreaming && messages[messages.length - 1]?.role !== 'assistant' && (
                                     <div className="flex gap-3 text-sm">
                                         <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                                             <AnimatedCube className="h-6 w-6 min-h-0" />
