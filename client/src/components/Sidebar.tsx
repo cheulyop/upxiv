@@ -96,10 +96,10 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
   };
 
   return (
-    <aside className="w-64 border-r-2 border-gray-200 bg-white overflow-y-auto flex-shrink-0 flex flex-col h-full font-sans">
+    <aside className="w-64 border-r border-border bg-card overflow-y-auto flex-shrink-0 flex flex-col h-full font-sans">
       {/* 1. Global Navigation (Always Visible) */}
-      <div className="p-5 border-b border-gray-100 flex-shrink-0">
-         <div className="flex items-center gap-2 mb-6 text-xl font-bold tracking-tight text-gray-900">
+      <div className="p-5 border-b border-border flex-shrink-0">
+         <div className="flex items-center gap-2 mb-6 text-xl font-bold tracking-tight text-foreground">
              <span>ArXiv Recommender</span>
          </div>
          
@@ -108,7 +108,7 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
               to="/" 
               className={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                isHome ? "bg-gray-100 text-gray-900" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                isHome ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
               )}
             >
                 <LayoutGrid className="w-4 h-4" />
@@ -118,14 +118,14 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
               to="/library" 
               className={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                location.pathname === '/library' ? "bg-gray-100 text-gray-900" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                location.pathname === '/library' ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
               )}
             >
                 <Library className="w-4 h-4" />
                 My Library
             </Link>
              <button 
-              className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors text-left"
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-muted-foreground hover:bg-secondary/80 hover:text-foreground transition-colors text-left"
             >
                 <Settings className="w-4 h-4" />
                 Settings
@@ -138,30 +138,30 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
           {/* Categories */}
           <div className="p-5 pb-2">
             <div className="flex items-center gap-2 mb-3">
-              <BookOpen className="w-4 h-4 text-gray-600" />
-              <h2 className="text-xs font-bold text-gray-900 uppercase tracking-wide">Categories</h2>
+              <BookOpen className="w-4 h-4 text-muted-foreground" />
+              <h2 className="text-xs font-bold text-foreground uppercase tracking-wide">Categories</h2>
             </div>
             <div className="space-y-1.5">
                <button 
                   className={cn(
-                    "w-full px-3 py-2 text-xs font-medium transition-all text-left border-2 border-transparent flex justify-between items-center group",
+                    "w-full px-3 py-2 text-xs font-medium rounded-md transition-all text-left border-2 border-transparent flex justify-between items-center group",
                     selectedCategory === null && isHome
-                      ? "bg-gray-100 text-gray-900 font-bold" 
-                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                      ? "bg-secondary text-foreground font-bold" 
+                      : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
                   )}
                   onClick={() => handleCategoryClick(null)}
                >
                    All Categories
-                   {selectedCategory === null && isHome && <ChevronRight className="w-3 h-3 text-gray-900" />}
+                   {selectedCategory === null && isHome && <ChevronRight className="w-3 h-3 text-foreground" />}
                </button>
                {categories.map((cat) => (
                  <button 
                    key={cat.id}
                    className={cn(
-                     "w-full px-3 py-2 text-xs font-medium transition-all text-left border-2 border-transparent flex justify-between items-center group",
+                     "w-full px-3 py-2 text-xs font-medium rounded-md transition-all text-left border-2 border-transparent flex justify-between items-center group",
                       selectedCategory === cat.id && isHome
-                          ? "bg-gray-100 text-gray-900 font-bold"
-                          : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                          ? "bg-secondary text-foreground font-bold"
+                          : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
                    )}
                    onClick={() => handleCategoryClick(cat.id)}
                  >
@@ -169,7 +169,7 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
                       <span className="font-bold">{cat.id}</span>
                       {cat.label !== cat.id && <span className="ml-1 opacity-75 hidden xl:inline"> - {cat.label}</span>}
                    </span>
-                   {selectedCategory === cat.id && isHome && <ChevronRight className="w-3 h-3 text-gray-900" />}
+                   {selectedCategory === cat.id && isHome && <ChevronRight className="w-3 h-3 text-foreground" />}
                  </button>
                ))}
             </div>
@@ -177,10 +177,10 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
 
           {/* Recent Research */}
           {recentChats.length > 0 && (
-              <div className="p-5 pt-2 mt-auto border-t border-gray-100">
+              <div className="p-5 pt-2 mt-auto border-t border-border">
                   <div className="flex items-center gap-2 mb-3">
-                      <MessageSquare className="w-4 h-4 text-gray-600" />
-                      <h2 className="text-xs font-bold text-gray-900 uppercase tracking-wide">Recent Research</h2>
+                      <MessageSquare className="w-4 h-4 text-muted-foreground" />
+                      <h2 className="text-xs font-bold text-foreground uppercase tracking-wide">Recent Research</h2>
                   </div>
                   <div className="space-y-1">
                       {recentChats.map(chat => (
@@ -190,8 +190,8 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
                                   className={cn(
                                       "block w-full px-3 py-2 text-xs font-medium rounded-md transition-all text-left truncate pr-8",
                                       location.search.includes(chat.id) 
-                                        ? "bg-indigo-50 text-indigo-700 font-semibold" 
-                                        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                                        ? "bg-primary/10 text-primary font-semibold" 
+                                        : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
                                   )}
                                   title={chat.title}
                               >
@@ -199,7 +199,7 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
                               </Link>
                               <button
                                   onClick={(e) => deleteChat(e, chat.id)}
-                                  className="absolute right-1 p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md opacity-0 group-hover:opacity-100 transition-all"
+                                  className="absolute right-1 p-1.5 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 rounded-md opacity-0 group-hover:opacity-100 transition-all"
                                   title="Delete chat"
                               >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -212,17 +212,17 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
       </div>
 
       {/* 3. User Auth (Bottom) */}
-      <div className="p-5 border-t border-gray-100 bg-gray-50/50 flex-shrink-0">
+      <div className="p-5 border-t border-border bg-secondary/20 flex-shrink-0">
         {user ? (
             <div className="flex items-center gap-3">
-                <div className="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-xs">
+                <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
                     {user.email?.[0].toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900 truncate">{user.email}</p>
+                    <p className="text-sm font-medium text-foreground truncate">{user.email}</p>
                     <button 
                         onClick={() => signOut()}
-                        className="text-xs text-gray-500 hover:text-red-600 flex items-center gap-1 mt-0.5"
+                        className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-1 mt-0.5"
                     >
                         <LogOut className="w-3 h-3" />
                         Sign Out
@@ -231,7 +231,7 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
             </div>
         ) : (
             <AuthModal isOpen={isAuthOpen} onOpenChange={setIsAuthOpen}>
-                <button className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 transition-colors shadow-sm">
+                <button className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 transition-colors shadow-sm">
                     <UserIcon className="w-4 h-4" />
                     Sign In
                 </button>

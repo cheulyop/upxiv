@@ -1,10 +1,9 @@
 # Project Progress
 
-**Current Status**: **Sidebar & Library Polish**
-We refined the UX for the sidebar, library, and chat history management.
-- **Frontend**: Global Sidebar with context-aware category filtering, dynamic category lists per page, and "Delete Chat" UI.
-- **Backend**: Endpoint for deleting chat sessions.
-- **Refactor**: Lifted category state to RootLayout for cross-page persistence.
+**Current Status**: **UI Visual Polish**
+We applied a "Warm Clean" visual style inspired by `cryptocourse.dev`.
+- **Theme**: Updated Tailwind config to use a warm off-white palette.
+- **Refactor**: Converted Sidebar, Feed, and Chat UI to use semantic CSS variables.
 
 **Next Steps**:
 1.  **Deployment**: Prepare for final deployment.
@@ -17,6 +16,7 @@ We refined the UX for the sidebar, library, and chat history management.
 
 ## History Summary
 
+- **2025-11-29**: [Visual Polish](../history/SUMMARY-2025-11-29-visual-polish.md) — Applied "Warm Clean" theme (off-white background, semantic colors) across the app.
 - **2025-11-29**: [Sidebar & Library Polish](../history/SUMMARY-2025-11-29-sidebar-and-library-updates.md) — Implemented global sidebar, delete chat, and dynamic library filters.
 - **2025-11-29**: [Chat History Integration](../history/SUMMARY-2025-11-29-chat-history-integration.md) — Implemented Sidebar history list and Workspace session resumption.
 - **2025-11-29**: [User Profile Trigger Fix](../history/SUMMARY-2025-11-29-user-profile-trigger.md) — Fixed foreign key issues by auto-creating profiles on signup.

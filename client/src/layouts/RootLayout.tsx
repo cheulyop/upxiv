@@ -19,7 +19,7 @@ export function RootLayout() {
   const isWorkspace = location.pathname.startsWith('/paper/');
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden font-sans text-gray-900">
+    <div className="flex h-screen bg-background overflow-hidden font-sans text-foreground">
         {/* Global Sidebar (Navigation + Contextual Filters) */}
         {!isWorkspace && (
              <Sidebar 

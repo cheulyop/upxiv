@@ -162,7 +162,7 @@ export function GlobalChatBubble() {
                 <Button 
                     onClick={() => setIsOpen(true)}
                     size="icon" 
-                    className="h-14 w-14 rounded-full shadow-lg bg-gray-900 hover:bg-gray-800 text-white transition-all hover:scale-105"
+                    className="h-14 w-14 rounded-full shadow-lg bg-primary hover:bg-primary/90 text-primary-foreground transition-all hover:scale-105"
                 >
                     <MessageCircle className="h-7 w-7" />
                 </Button>
@@ -172,9 +172,9 @@ export function GlobalChatBubble() {
 
     return (
         <div className="fixed bottom-6 right-6 z-50 flex items-end gap-4">
-            <Card className="w-[380px] h-[600px] flex flex-col shadow-2xl border-gray-200 animate-in slide-in-from-bottom-10 fade-in duration-300 overflow-hidden">
+            <Card className="w-[380px] h-[600px] flex flex-col shadow-2xl border-border animate-in slide-in-from-bottom-10 fade-in duration-300 overflow-hidden bg-card">
                 {/* Header */}
-                <div className="flex items-center justify-between p-4 border-b bg-gray-50/80 backdrop-blur">
+                <div className="flex items-center justify-between p-4 border-b border-border bg-muted/80 backdrop-blur">
                     <div className="flex items-center gap-2">
                         {isHistoryOpen ? (
                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsHistoryOpen(false)}>
@@ -182,8 +182,8 @@ export function GlobalChatBubble() {
                             </Button>
                         ) : (
                             <div className="flex items-center gap-2">
-                                <Bot className="h-5 w-5 text-indigo-600" />
-                                <span className="font-semibold text-sm">Research Assistant</span>
+                                <Bot className="h-5 w-5 text-primary" />
+                                <span className="font-semibold text-sm text-foreground">Research Assistant</span>
                             </div>
                         )}
                     </div>
@@ -192,7 +192,7 @@ export function GlobalChatBubble() {
                             <Button 
                                 variant="ghost" 
                                 size="icon" 
-                                className="h-8 w-8 text-gray-500 hover:text-gray-900"
+                                className="h-8 w-8 text-muted-foreground hover:text-foreground"
                                 onClick={() => setIsHistoryOpen(true)}
                                 title="Chat History"
                             >
@@ -202,7 +202,7 @@ export function GlobalChatBubble() {
                         <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-8 w-8 text-gray-500 hover:text-gray-900" 
+                            className="h-8 w-8 text-muted-foreground hover:text-foreground" 
                             onClick={() => setIsOpen(false)}
                         >
                             <X className="h-4 w-4" />
@@ -211,12 +211,12 @@ export function GlobalChatBubble() {
                 </div>
 
                 {/* Content */}
-                <div className="flex-1 overflow-hidden relative bg-white">
+                <div className="flex-1 overflow-hidden relative bg-card">
                     {isHistoryOpen ? (
                         <div className="absolute inset-0 overflow-y-auto p-2 space-y-2">
                             <Button 
                                 variant="outline" 
-                                className="w-full justify-start gap-2 mb-4 border-dashed" 
+                                className="w-full justify-start gap-2 mb-4 border-dashed border-border" 
                                 onClick={startNewChat}
                             >
                                 <Plus className="h-4 w-4" />
@@ -230,12 +230,12 @@ export function GlobalChatBubble() {
                                         key={session.id}
                                         onClick={() => loadSession(session.id)}
                                         className={cn(
-                                            "w-full text-left p-3 rounded-lg text-sm hover:bg-gray-100 transition-colors border border-transparent",
-                                            currentSessionId === session.id && "bg-indigo-50 border-indigo-100 text-indigo-900"
+                                            "w-full text-left p-3 rounded-lg text-sm hover:bg-secondary transition-colors border border-transparent",
+                                            currentSessionId === session.id && "bg-primary/10 border-primary/20 text-primary"
                                         )}
                                     >
                                         <div className="font-medium truncate">{session.title}</div>
-                                        <div className="text-[10px] text-gray-400 mt-1">
+                                        <div className="text-[10px] text-muted-foreground mt-1">
                                             {new Date(session.updated_at).toLocaleDateString()}
                                         </div>
                                     </button>
@@ -248,8 +248,8 @@ export function GlobalChatBubble() {
                             <div className="flex-1 overflow-y-auto p-4 space-y-4">
                                 {messages.length === 0 && (
                                     <div className="h-full flex flex-col items-center justify-center text-center p-6 opacity-60">
-                                        <Bot className="h-12 w-12 text-gray-300 mb-4" />
-                                        <p className="text-sm font-medium text-gray-500">
+                                        <Bot className="h-12 w-12 text-muted-foreground/40 mb-4" />
+                                        <p className="text-sm font-medium text-muted-foreground">
                                             Ask me anything about the research papers in the database.
                                         </p>
                                     </div>
@@ -264,18 +264,18 @@ export function GlobalChatBubble() {
                                     >
                                         <div className={cn(
                                             "h-8 w-8 rounded-full flex items-center justify-center shrink-0",
-                                            m.role === 'user' ? "bg-gray-900 text-white" : "bg-indigo-100 text-indigo-600"
+                                            m.role === 'user' ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"
                                         )}>
                                             {m.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
                                         </div>
                                         <div className={cn(
                                             "rounded-2xl px-4 py-2 max-w-[85%] leading-relaxed",
                                             m.role === 'user' 
-                                                ? "bg-gray-900 text-white" 
-                                                : "bg-gray-100 text-gray-900"
+                                                ? "bg-primary text-primary-foreground" 
+                                                : "bg-secondary text-foreground"
                                         )}>
                                             {m.role === 'assistant' ? (
-                                                <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-gray-800 prose-pre:text-gray-100">
+                                                <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-muted-foreground/20 prose-pre:text-foreground">
                                                     <ReactMarkdown 
                                                         remarkPlugins={[remarkGfm]}
                                                     >
@@ -290,11 +290,11 @@ export function GlobalChatBubble() {
                                 ))}
                                 {isStreaming && (
                                     <div className="flex gap-3 text-sm">
-                                        <div className="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
-                                            <Bot className="h-4 w-4 text-indigo-600" />
+                                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                                            <Bot className="h-4 w-4 text-primary" />
                                         </div>
-                                        <div className="bg-gray-100 rounded-2xl px-4 py-2">
-                                            <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+                                        <div className="bg-secondary rounded-2xl px-4 py-2">
+                                            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                                         </div>
                                     </div>
                                 )}
@@ -302,21 +302,21 @@ export function GlobalChatBubble() {
                             </div>
 
                             {/* Input Area */}
-                            <div className="p-3 bg-white border-t">
+                            <div className="p-3 bg-card border-t border-border">
                                 <form onSubmit={handleSubmit} className="flex gap-2">
                                     <Input
                                         ref={inputRef}
                                         value={input}
                                         onChange={e => setInput(e.target.value)}
                                         placeholder="Type your question..."
-                                        className="flex-1 focus-visible:ring-indigo-500"
+                                        className="flex-1 focus-visible:ring-ring border-border"
                                         disabled={isStreaming}
                                     />
                                     <Button 
                                         type="submit" 
                                         size="icon" 
                                         disabled={!input.trim() || isStreaming}
-                                        className="bg-indigo-600 hover:bg-indigo-700"
+                                        className="bg-primary hover:bg-primary/90 text-primary-foreground"
                                     >
                                         <Send className="h-4 w-4" />
                                     </Button>

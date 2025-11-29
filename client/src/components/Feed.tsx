@@ -180,14 +180,14 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
   return (
     <div className="space-y-6 pb-12">
         {/* Hero Section (Reduced Height) */}
-        <div className="relative overflow-hidden bg-background pt-4 md:pt-6 pb-4 border-b border-gray-100">
+        <div className="relative overflow-hidden bg-background pt-4 md:pt-6 pb-4 border-b border-border">
             <div className="container px-6 relative z-10">
                 <div className="grid gap-4 lg:grid-cols-2 lg:gap-8 items-center">
                     <div className="flex flex-col justify-center space-y-2">
-                        <h1 className="text-xl font-bold tracking-tighter sm:text-2xl xl:text-3xl/none bg-clip-text text-transparent bg-gradient-to-r from-gray-900 to-gray-600">
+                        <h1 className="text-xl font-bold tracking-tighter sm:text-2xl xl:text-3xl/none bg-clip-text text-transparent bg-gradient-to-r from-foreground to-muted-foreground">
                             Learn Research Papers
                         </h1>
-                        <p className="max-w-[600px] text-gray-500 text-xs md:text-sm leading-relaxed">
+                        <p className="max-w-[600px] text-muted-foreground text-xs md:text-sm leading-relaxed">
                             Curated ArXiv papers powered by AI. Discover, read, and track the latest research.
                         </p>
                     </div>
@@ -203,11 +203,11 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
         {/* Search Bar & Last Updated */}
         <div className="container px-6 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
             <div className="relative w-full max-w-2xl">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <input 
                     type="text" 
                     placeholder="Search papers (e.g., 'transformer', 'agents')..." 
-                    className="w-full pl-10 pr-4 py-2.5 text-sm border-2 border-gray-200 focus:outline-none focus:border-gray-400 transition-colors bg-white rounded-lg placeholder:text-gray-400 text-gray-900 shadow-sm"
+                    className="w-full pl-10 pr-4 py-2.5 text-sm border-2 border-border focus:outline-none focus:border-foreground/40 transition-colors bg-card rounded-lg placeholder:text-muted-foreground/60 text-foreground shadow-sm"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -223,9 +223,9 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
         {/* Error State */}
         {error && (
             <div className="container px-4">
-                <div className="text-center text-red-500 p-8 bg-red-50 border border-red-200 rounded-xl mx-auto max-w-2xl">
+                <div className="text-center text-destructive p-8 bg-destructive/10 border border-destructive/20 rounded-xl mx-auto max-w-2xl">
                     <p className="font-medium">Error: {error}</p>
-                    <button onClick={() => fetchPapers(0, true)} className="mt-4 text-sm underline text-red-700">Retry</button>
+                    <button onClick={() => fetchPapers(0, true)} className="mt-4 text-sm underline text-destructive">Retry</button>
                 </div>
             </div>
         )}
@@ -233,13 +233,13 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
         {/* Loading State (Initial) */}
         {loading && papers.length === 0 && (
             <div className="flex justify-center items-center h-40">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-gray-900"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
             </div>
         )}
 
         {/* Empty State */}
         {!loading && papers.length === 0 && !error && (
-            <div className="container px-4 text-center text-gray-400 p-12 bg-gray-50/50 rounded-xl border border-gray-100 border-dashed mx-auto max-w-4xl">
+            <div className="container px-4 text-center text-muted-foreground p-12 bg-muted/30 rounded-xl border border-border border-dashed mx-auto max-w-4xl">
                 <p className="text-lg">No papers found.</p>
                 <p className="text-sm mt-2">{searchQuery ? "Try a different query." : "Check back later for new papers!"}</p>
             </div>
