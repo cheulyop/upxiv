@@ -1,14 +1,26 @@
 import { useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import type { Paper } from '@/types';
 import { Trash2, FileText, Calendar, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/context/AuthContext';
 
+interface Category {
+    id: string;
+    label: string;
+}
+
+interface LibraryContext {
+    selectedCategory: string | null;
+    setSidebarCategories: (categories: Category[]) => void;
+}
+
 export default function Library() {
     const [papers, setPapers] = useState<Paper[]>([]);
     const [loading, setLoading] = useState(true);
     const { user } = useAuth();
+    const { selectedCategory, setSidebarCategories } = useOutletContext<LibraryContext>();
 
     useEffect(() => {
         if (user) {
@@ -16,6 +28,7 @@ export default function Library() {
         } else {
             setLoading(false);
             setPapers([]);
+            setSidebarCategories([]);
         }
     }, [user]);
 
@@ -24,8 +37,17 @@ export default function Library() {
             setLoading(true);
             const res = await fetch(`http://localhost:8000/library?user_id=${userId}`);
             if (!res.ok) throw new Error('Failed to fetch library');
-            const data = await res.json();
+            const data: Paper[] = await res.json();
             setPapers(data);
+
+            // Extract unique categories for sidebar
+            const uniqueCats = Array.from(new Set(data.map(p => p.category).filter(Boolean)));
+            const mappedCats = uniqueCats.sort().map(c => ({
+                id: c,
+                label: c
+            }));
+            setSidebarCategories(mappedCats);
+
         } catch (error) {
             console.error(error);
         } finally {
@@ -55,6 +77,10 @@ export default function Library() {
         }
     };
 
+    const filteredPapers = selectedCategory 
+        ? papers.filter(p => p.category === selectedCategory)
+        : papers;
+
     if (loading) return <div className="p-8 text-center text-muted-foreground">Loading library...</div>;
     if (!user) return <div className="p-8 text-center text-muted-foreground">Please log in to view your library.</div>;
 
@@ -64,15 +90,20 @@ export default function Library() {
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight">My Library</h1>
                     <p className="text-muted-foreground mt-1">
-                        {papers.length} saved {papers.length === 1 ? 'paper' : 'papers'}
+                        {filteredPapers.length} saved {filteredPapers.length === 1 ? 'paper' : 'papers'}
+                        {selectedCategory && ` in ${selectedCategory}`}
                     </p>
                 </div>
             </div>
 
-            {papers.length === 0 ? (
+            {filteredPapers.length === 0 ? (
                 <div className="text-center py-16 border-2 border-dashed rounded-xl bg-muted/30">
-                    <p className="text-lg font-medium text-foreground">No saved papers yet</p>
-                    <p className="text-sm text-muted-foreground mt-1">Like papers in the feed to save them here.</p>
+                    <p className="text-lg font-medium text-foreground">No saved papers found</p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                        {selectedCategory 
+                            ? `No papers saved in category "${selectedCategory}".`
+                            : "Like papers in the feed to save them here."}
+                    </p>
                 </div>
             ) : (
                 <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
@@ -86,7 +117,7 @@ export default function Library() {
                             </tr>
                         </thead>
                         <tbody className="divide-y">
-                            {papers.map((paper) => (
+                            {filteredPapers.map((paper) => (
                                 <tr key={paper.id} className="group hover:bg-muted/50 transition-colors">
                                     <td className="p-4 align-top">
                                         <div className="font-semibold text-foreground line-clamp-2 leading-tight">
