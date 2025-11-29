@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, MessageSquare, Globe, Send } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 
 export default function Workspace() {
     const { id } = useParams();
+    const [, setSearchParams] = useSearchParams();
     const [paper, setPaper] = useState<Paper | null>(null);
     const [loading, setLoading] = useState(true);
     const [chatMode, setChatMode] = useState<'paper' | 'global'>('paper');
