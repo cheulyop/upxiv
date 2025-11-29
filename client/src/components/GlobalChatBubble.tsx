@@ -188,6 +188,17 @@ export function GlobalChatBubble() {
                         )}
                     </div>
                     <div className="flex items-center gap-1">
+                        {isHistoryOpen && (
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted"
+                                onClick={startNewChat}
+                                title="New Chat"
+                            >
+                                <Plus className="h-4 w-4" />
+                            </Button>
+                        )}
                         {!isHistoryOpen && user && (
                             <Button 
                                 variant="ghost" 
@@ -214,14 +225,6 @@ export function GlobalChatBubble() {
                 <div className="flex-1 overflow-hidden relative bg-card">
                     {isHistoryOpen ? (
                         <div className="absolute inset-0 overflow-y-auto p-2 space-y-2">
-                            <Button 
-                                variant="outline" 
-                                className="w-full justify-start gap-2 mb-4 border-dashed border-border hover:bg-muted" 
-                                onClick={startNewChat}
-                            >
-                                <Plus className="h-4 w-4" />
-                                New Chat
-                            </Button>
                             {sessions.length === 0 ? (
                                 <p className="text-center text-xs text-muted-foreground py-8">No history yet.</p>
                             ) : (
@@ -272,7 +275,7 @@ export function GlobalChatBubble() {
                                             "rounded-2xl px-4 py-2 max-w-[85%] leading-relaxed",
                                             m.role === 'user' 
                                                 ? "bg-primary text-primary-foreground" 
-                                                : "bg-secondary text-foreground"
+                                                : "bg-muted text-foreground"
                                         )}>
                                             {m.role === 'assistant' ? (
                                                 <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-muted-foreground/20 prose-pre:text-foreground">
@@ -293,7 +296,7 @@ export function GlobalChatBubble() {
                                         <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                                             <AnimatedCube className="h-6 w-6 min-h-0" />
                                         </div>
-                                        <div className="bg-secondary rounded-2xl px-4 py-2">
+                                        <div className="bg-muted rounded-2xl px-4 py-2">
                                             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                                         </div>
                                     </div>

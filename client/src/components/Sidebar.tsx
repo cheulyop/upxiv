@@ -191,7 +191,7 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
                                       "block w-full px-3 py-2 text-xs font-medium rounded-md transition-all text-left truncate pr-8",
                                       location.search.includes(chat.id) 
                                         ? "bg-primary/10 text-primary font-semibold" 
-                                        : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
+                                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
                                   )}
                                   title={chat.title}
                               >

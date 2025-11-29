@@ -1,4 +1,4 @@
-import { Calendar, ExternalLink, Heart, User, MessageSquare, Brain, Loader2 } from 'lucide-react';
+import { Calendar, ExternalLink, Bookmark, User, MessageSquare, Sparkles, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Paper } from '../types';
@@ -29,7 +29,7 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
   return (
     <Card className="flex flex-col h-full border border-border shadow-none rounded-xl hover:border-foreground/20 transition-colors bg-card">
       <CardHeader className="pb-3 pt-5 px-5">
-        <div className="flex justify-between items-start mb-3">
+        <div className="flex justify-between items-center mb-3">
           <div className="flex items-center gap-2 flex-wrap">
             <Badge variant="secondary" className="font-normal rounded-md px-2.5 py-0.5">
               {paper.category || 'Uncategorized'}
@@ -51,7 +51,7 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
             )}
             {paper.is_ingested ? (
               <div title="Indexed for Global Chat">
-                <Brain className="w-4 h-4 text-green-500" />
+                <Sparkles className="w-4 h-4 text-blue-600" />
               </div>
             ) : (
               <div title="Indexing content...">
@@ -64,14 +64,14 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
             size="icon"
             onClick={handleLike}
             className={cn(
-              "rounded-full h-8 w-8 hover:bg-secondary",
+              "rounded-full h-8 w-8 hover:bg-muted",
               isLiked 
-                ? "text-red-500 hover:text-red-600" 
+                ? "text-primary hover:text-primary/90" 
                 : "text-muted-foreground hover:text-foreground"
             )}
-            aria-label={isLiked ? "Unlike" : "Like"}
+            aria-label={isLiked ? "Remove from Library" : "Save to Library"}
           >
-            <Heart className={cn("w-4 h-4", isLiked && "fill-current")} />
+            <Bookmark className={cn("w-4 h-4", isLiked && "fill-current")} />
           </Button>
         </div>
         <CardTitle className="text-xl font-bold leading-tight tracking-tight mb-2">
@@ -118,7 +118,7 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
             </Link>
         </Button>
         {paper.pdf_url && (
-            <Button asChild variant="outline" size="sm" className="w-full rounded-lg border-border hover:bg-secondary hover:text-foreground font-medium">
+            <Button asChild variant="outline" size="sm" className="w-full rounded-lg border-border hover:bg-muted hover:text-foreground font-medium">
                 <a 
                     href={paper.pdf_url} 
                     target="_blank" 
