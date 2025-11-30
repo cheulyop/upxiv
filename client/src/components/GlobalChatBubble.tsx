@@ -7,6 +7,8 @@ import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
 import AnimatedCube from './AnimatedCube';
 import { useNavigate } from 'react-router-dom';
 import { useChatUI } from '@/context/ChatUIContext';
@@ -309,7 +311,8 @@ export function GlobalChatBubble() {
                                             {m.role === 'assistant' ? (
                                                 <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-muted-foreground/20 prose-pre:text-foreground">
                                                     <ReactMarkdown 
-                                                        remarkPlugins={[remarkGfm]}
+                                                        remarkPlugins={[remarkGfm, remarkMath]}
+                                                        rehypePlugins={[rehypeKatex]}
                                                     >
                                                         {m.content}
                                                     </ReactMarkdown>

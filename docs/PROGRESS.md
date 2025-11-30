@@ -14,6 +14,7 @@ The application is feature-complete. Recent efforts have focused on refining the
 
 ## History Summary
 
+- **2025-11-30**: [Math Rendering Fixes](../history/SUMMARY-2025-11-30-math-rendering.md) — Fixed LaTeX equation rendering in paper titles and chat by integrating KaTeX.
 - **2025-11-30**: [UI Cleanup & Polish](../history/SUMMARY-2025-11-30-ui-cleanup.md) — Implemented AnimatedCube loading state in Feed and removed unused imports across client components.
 - **2025-11-30**: [Sidebar Layout Fixes](../history/SUMMARY-2025-11-30-sidebar-layout-fixes.md) — Fixed height jumps and unified padding (`py-2`) for Categories and Recent Chats sections to ensure smooth transitions.
 - **2025-11-30**: [Recommendation Engine Refinement](../history/SUMMARY-2025-11-30-recommendation-engine-refinement.md) — Fixed type errors and implemented server-side slicing for "For You" pagination.

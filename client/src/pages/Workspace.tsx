@@ -3,6 +3,8 @@ import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, MessageSquare, Globe, Send, History, Plus, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
 import type { Paper } from '@/types';
 import AnimatedCube from '@/components/AnimatedCube';
 import { useAuth } from '@/context/AuthContext';
@@ -305,7 +307,8 @@ export default function Workspace() {
                                     </div>
                                 ) : (
                                     <ReactMarkdown
-                                        remarkPlugins={[remarkGfm]}
+                                        remarkPlugins={[remarkGfm, remarkMath]}
+                                        rehypePlugins={[rehypeKatex]}
                                         components={{
                                             p: ({children}) => <p className="mb-2 last:mb-0">{children}</p>,
                                             ul: ({children}) => <ul className="list-disc pl-4 mb-2 last:mb-0">{children}</ul>,

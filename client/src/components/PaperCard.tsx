@@ -6,6 +6,7 @@ import { cn, formatRelativeTime } from '@/lib/utils';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { MathText } from './MathText';
 
 interface PaperCardProps {
   paper: Paper;
@@ -75,8 +76,8 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
           </Button>
         </div>
         <CardTitle className="text-xl font-bold leading-tight tracking-tight mb-2">
-            <Link to={`/paper/${paper.id}`} className="hover:underline decoration-primary/50 underline-offset-4 transition-all">
-                {paper.title}
+            <Link to={`/paper/${paper.id}`} className="hover:underline decoration-primary/50 underline-offset-4 transition-all block">
+                <MathText content={paper.title} isInline={true} />
             </Link>
         </CardTitle>
         <div className="flex items-center text-xs text-muted-foreground space-x-4">
@@ -95,9 +96,9 @@ export function PaperCard({ paper, isLiked = false, onLike }: PaperCardProps) {
 
       <CardContent className="flex-grow px-5 pb-2">
         <div className="text-muted-foreground text-sm leading-relaxed">
-          <p className={cn("transition-all duration-300", isExpanded ? "" : "line-clamp-3")}>
-            {paper.abstract}
-          </p>
+          <div className={cn("transition-all duration-300", isExpanded ? "" : "line-clamp-3")}>
+             <MathText content={paper.abstract} isInline={true} />
+          </div>
           {paper.abstract && paper.abstract.length > 150 && (
              <Button 
                variant="link"
