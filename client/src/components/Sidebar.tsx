@@ -282,7 +282,7 @@ export function Sidebar({ selectedCategory, setSelectedCategory, categories }: S
                             !isCollapsed && <p className="text-xs text-muted-foreground italic px-2 py-1 whitespace-nowrap h-9 flex items-center">No recent chats</p>
                         ) : (
                             recentChats.map(chat => {
-                                const isPaper = chat.mode === 'paper' && chat.paper_id;
+                                const isPaper = !!chat.paper_id;
                                 
                                 return (
                                     <div key={chat.id} className="group relative flex items-center justify-center">

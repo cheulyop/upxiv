@@ -8,6 +8,7 @@ import rehypeKatex from 'rehype-katex';
 import type { Paper } from '@/types';
 import AnimatedCube from '@/components/AnimatedCube';
 import { useAuth } from '@/context/AuthContext';
+import { useChatUI } from '@/context/ChatUIContext';
 import { Button } from '@/components/ui/button';
 
 interface ChatSession {
@@ -30,25 +31,42 @@ export default function Workspace() {
     const [messages, setMessages] = useState<{role: 'user' | 'ai', text: string}[]>([]);
     const [input, setInput] = useState('');
     const [sessionId, setSessionId] = useState<string | null>(sessionIdParam);
+    const sessionIdRef = useRef<string | null>(sessionIdParam);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [paperSessions, setPaperSessions] = useState<ChatSession[]>([]);
     
     const scrollRef = useRef<HTMLDivElement>(null);
     const { user } = useAuth();
+    const { setSessionId: setGlobalSessionId } = useChatUI();
+
+    // Sync ref with state
+    useEffect(() => {
+        sessionIdRef.current = sessionId;
+    }, [sessionId]);
 
     // Reset state when paper ID changes or session ID changes
     useEffect(() => {
         if (id) {
             fetchPaper(id);
-            // If session ID provided in URL, load it. Otherwise default welcome.
+            // If session ID provided in URL, load it.
             if (sessionIdParam) {
-                setSessionId(sessionIdParam);
-                loadSessionMessages(sessionIdParam);
+                // If it's a new session ID from URL (navigation) OR we just mounted (sessionId state matches param but maybe messages empty)
+                if (sessionIdParam !== sessionIdRef.current || messages.length === 0) {
+                    setSessionId(sessionIdParam);
+                    setGlobalSessionId(sessionIdParam);
+                    loadSessionMessages(sessionIdParam);
+                }
             } else {
-                setSessionId(null);
-                setMessages([
-                    { role: 'ai', text: 'Hello! I can help you understand this paper. Ask me anything about the methodology, results, or specific equations.' }
-                ]);
+                // Only reset if we truly are on a "new chat" URL and we have a session active
+                // preventing accidental resets during transitions
+                if (sessionIdRef.current) {
+                    setSessionId(null);
+                    setGlobalSessionId(null);
+                    setMessages([]);
+                } else if (messages.length === 0) {
+                     // Initial load of new chat - keep empty
+                     // setMessages([]); 
+                }
             }
         }
     }, [id, sessionIdParam]);
@@ -150,7 +168,7 @@ export default function Workspace() {
                     mode: chatMode,
                     paper_id: id,
                     user_id: user?.id,
-                    session_id: sessionId
+                    session_id: sessionIdRef.current
                 })
             });
 
@@ -158,8 +176,9 @@ export default function Workspace() {
 
             // Capture new session ID if we don't have one
             const newSessionId = res.headers.get('X-Session-ID');
-            if (newSessionId && !sessionId) {
+            if (newSessionId && !sessionIdRef.current) {
                 setSessionId(newSessionId);
+                setGlobalSessionId(newSessionId);
                 // Update URL without reloading
                 setSearchParams(prev => {
                     prev.set('session_id', newSessionId);
@@ -293,6 +312,15 @@ export default function Workspace() {
                     ref={scrollRef}
                     className="flex-1 overflow-y-auto p-4 space-y-4"
                 >
+                    {messages.length === 0 && (
+                        <div className="h-full flex flex-col items-center justify-center text-center p-6 opacity-60">
+                            <AnimatedCube className="h-16 w-16 mb-4" />
+                            <p className="text-sm font-medium text-muted-foreground">
+                                Ask me anything about this paper.<br/>
+                                I can explain equations, summarize results, and more.
+                            </p>
+                        </div>
+                    )}
                     {messages.map((msg, idx) => (
                         <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                             <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${

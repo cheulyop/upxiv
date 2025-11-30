@@ -45,10 +45,15 @@ export function GlobalChatBubble() {
 
     // Sync context active session with local state
     useEffect(() => {
-        if (activeBubbleSessionId) {
+        if (activeBubbleSessionId && isBubbleOpen) {
             loadSession(activeBubbleSessionId);
+        } else if (activeBubbleSessionId && !currentSessionId) {
+             // Pre-load if we don't have one, even if closed? 
+             // Maybe better to just wait for open to avoid stale data.
+             // But original logic was:
+             // loadSession(activeBubbleSessionId);
         }
-    }, [activeBubbleSessionId]);
+    }, [activeBubbleSessionId, isBubbleOpen]);
 
     // Scroll to bottom
     const scrollToBottom = () => {
@@ -87,7 +92,7 @@ export function GlobalChatBubble() {
     };
 
     const handleSessionClick = (session: Session) => {
-        if (session.mode === 'paper' && session.paper_id) {
+        if (session.paper_id) {
             // Navigate to paper workspace
             navigate(`/paper/${session.paper_id}?session_id=${session.id}`);
             closeBubble();
@@ -263,13 +268,13 @@ export function GlobalChatBubble() {
                                         )}
                                     >
                                         <div className="shrink-0 mt-0.5 text-muted-foreground">
-                                            {session.mode === 'paper' ? <FileText className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
+                                            {session.paper_id ? <FileText className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <div className="font-medium truncate">{session.title}</div>
                                             <div className="text-[10px] text-muted-foreground mt-1 flex justify-between">
                                                 <span>{new Date(session.updated_at).toLocaleDateString()}</span>
-                                                {session.mode === 'paper' && <span className="text-primary/70">Open Paper</span>}
+                                                {session.paper_id && <span className="text-primary/70">Open Paper</span>}
                                             </div>
                                         </div>
                                     </button>

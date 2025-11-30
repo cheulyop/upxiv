@@ -5,6 +5,7 @@ interface ChatUIContextType {
     activeBubbleSessionId: string | null;
     openBubble: (sessionId?: string) => void;
     closeBubble: () => void;
+    setSessionId: (sessionId: string | null) => void;
 }
 
 const ChatUIContext = createContext<ChatUIContextType | undefined>(undefined);
@@ -24,8 +25,12 @@ export function ChatUIProvider({ children }: { children: ReactNode }) {
         setIsBubbleOpen(false);
     };
 
+    const setSessionId = (sessionId: string | null) => {
+        setActiveBubbleSessionId(sessionId);
+    };
+
     return (
-        <ChatUIContext.Provider value={{ isBubbleOpen, activeBubbleSessionId, openBubble, closeBubble }}>
+        <ChatUIContext.Provider value={{ isBubbleOpen, activeBubbleSessionId, openBubble, closeBubble, setSessionId }}>
             {children}
         </ChatUIContext.Provider>
     );
