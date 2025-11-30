@@ -15,7 +15,6 @@ interface ChatSession {
     id: string;
     title: string;
     updated_at: string;
-    mode: 'global' | 'paper';
 }
 
 export default function Workspace() {

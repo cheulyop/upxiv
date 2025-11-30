@@ -24,7 +24,6 @@ interface Session {
     id: string;
     title: string;
     updated_at: string;
-    mode: 'global' | 'paper';
     paper_id?: string;
 }
 
@@ -141,7 +140,7 @@ export function GlobalChatBubble() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     messages: messages.concat([{ role: 'user', content: userMsg }]),
-                    mode: 'global', // Bubble is always global mode
+                    mode: 'global',
                     user_id: user?.id,
                     session_id: currentSessionId
                 })

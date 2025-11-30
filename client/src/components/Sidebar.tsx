@@ -24,7 +24,6 @@ interface ChatSession {
     title: string;
     paper_id: string | null;
     updated_at: string;
-    mode: 'global' | 'paper';
 }
 
 export function Sidebar({ selectedCategory, setSelectedCategory, categories }: SidebarProps) {

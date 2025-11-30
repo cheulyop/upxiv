@@ -82,7 +82,6 @@ class ChatSession(BaseModel):
     id: str
     user_id: str
     title: str
-    mode: str
     paper_id: Optional[str] = None
     created_at: str
     updated_at: str
@@ -512,7 +511,6 @@ async def chat_endpoint(request: ChatRequest):
                 session_res = supabase.table("chat_sessions").insert({
                     "user_id": request.user_id,
                     "title": title,
-                    "mode": request.mode,
                     "paper_id": request.paper_id
                 }).execute()
                 if session_res.data:
