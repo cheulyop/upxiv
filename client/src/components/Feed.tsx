@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Paper } from '../types';
 import { PaperCard } from './PaperCard';
+import AnimatedCube from './AnimatedCube';
 import { Search, Loader2, RefreshCw, Sparkles, Clock } from 'lucide-react';
 import { formatRelativeTime } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
@@ -131,7 +132,8 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
       if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
 
       // Reset state immediately for better UX
-      // setPapers([]); // Optional: clearing causes flicker, maybe keep old until new arrives?
+      setPapers([]);
+      setLoading(true);
       setHasMore(true);
 
       searchTimeoutRef.current = setTimeout(() => {
@@ -191,21 +193,7 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
   };
 
   return (
-    <div className="space-y-6 pb-12">
-        {/* Hero Section (Reduced Height) */}
-        <div className="relative overflow-hidden bg-background pt-4 md:pt-6 pb-4 border-b border-border">
-            <div className="container px-6 relative z-10">
-                <div className="flex flex-col justify-center space-y-2">
-                    <h1 className="text-xl font-bold tracking-tighter sm:text-2xl xl:text-3xl/none bg-clip-text text-transparent bg-gradient-to-r from-foreground to-muted-foreground">
-                        Learn Research Papers
-                    </h1>
-                    <p className="max-w-[600px] text-muted-foreground text-xs md:text-sm leading-relaxed">
-                        Curated ArXiv papers powered by AI. Discover, read, and track the latest research.
-                    </p>
-                </div>
-            </div>
-        </div>
-
+    <div className="space-y-6 pb-12 pt-6">
         {/* Search Bar & Controls */}
         <div className="container px-6 space-y-4">
              {/* Feed Mode Toggle */}
@@ -258,8 +246,10 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
 
         {/* Loading State (Initial) */}
         {loading && papers.length === 0 && (
-            <div className="flex justify-center items-center h-40">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+            <div className="flex justify-center items-center min-h-[400px]">
+                <div className="w-32 h-32">
+                    <AnimatedCube />
+                </div>
             </div>
         )}
 

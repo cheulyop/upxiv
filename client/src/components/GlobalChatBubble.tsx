@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { MessageCircle, X, Send, Plus, History, Loader2, Bot, User, ChevronLeft, Globe, FileText } from 'lucide-react';
+import { MessageCircle, X, Send, Plus, History, Loader2, User, ChevronLeft, Globe, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
