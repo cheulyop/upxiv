@@ -1,7 +1,7 @@
 # Project Progress
 
-**Current Status**: **Deployment Preparation**
-The Recommendation Engine ("For You" feed) is complete. We are now preparing the application for final deployment, ensuring build stability and environment configuration.
+**Current Status**: **UI Polish & Refinement**
+We have refined the Sidebar layout to resolve layout shifts and improved the overall compactness of the navigation. The application is largely feature-complete and in the final polishing phase.
 
 **Next Steps**:
 1.  **Deployment Config**: Finalize `vercel.json` (or `netlify.toml`) and server deployment settings.
@@ -14,6 +14,7 @@ The Recommendation Engine ("For You" feed) is complete. We are now preparing the
 
 ## History Summary
 
+- **2025-11-30**: [Sidebar Layout Fixes](../history/SUMMARY-2025-11-30-sidebar-layout-fixes.md) — Fixed height jumps and unified padding (`py-2`) for Categories and Recent Chats sections to ensure smooth transitions.
 - **2025-11-30**: [Recommendation Engine Refinement](../history/SUMMARY-2025-11-30-recommendation-engine-refinement.md) — Fixed type errors and implemented server-side slicing for "For You" pagination.
 - **2025-11-30**: [Recommendation Engine](../history/SUMMARY-2025-11-30-recommendation-engine.md) — Implemented "For You" feed using User Interest Vectors (mean of liked embeddings).
 - **2025-11-29**: [Multi-Session Chat Architecture](../history/SUMMARY-2025-11-29-multi-session-architecture.md) — Unified Global Bubble, Workspace, and Library chat interactions with context-aware history and deep linking.
