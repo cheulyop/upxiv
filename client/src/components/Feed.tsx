@@ -2,11 +2,11 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Paper } from '../types';
 import { PaperCard } from './PaperCard';
-import { Search, Loader2, RefreshCw } from 'lucide-react';
+import { Search, Loader2, RefreshCw, Sparkles, Clock } from 'lucide-react';
 import { formatRelativeTime } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 
-const API_URL = 'http://localhost:8000';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 const LIMIT = 24;
 
 interface FeedProps {
@@ -23,6 +23,8 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const [mode, setMode] = useState<'latest' | 'for_you'>('latest');
+  
   const observerTarget = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
 
@@ -43,6 +45,13 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
 
   const fetchPapers = useCallback(async (offsetArg: number, isReset: boolean = false) => {
     try {
+      if (mode === 'for_you' && !user) {
+          if (isReset) setPapers([]);
+          setHasMore(false);
+          setLoading(false);
+          return;
+      }
+
       if (offsetArg === 0) {
           setLoading(true);
           fetchSystemStatus(); // Refresh status on fresh load
@@ -58,6 +67,12 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
       if (category) {
           url.searchParams.append('category', category);
       }
+      
+      url.searchParams.append('mode', mode);
+      if (user) {
+          url.searchParams.append('user_id', user.id);
+      }
+
       url.searchParams.append('limit', LIMIT.toString());
       url.searchParams.append('offset', offsetArg.toString());
 
@@ -88,7 +103,7 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [searchQuery, category]);
+  }, [searchQuery, category, mode, user]);
 
   // Fetch Likes when User changes
   useEffect(() => {
@@ -110,7 +125,7 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
     fetchLikes();
   }, [user]);
 
-  // Search/Category Change Effect
+  // Search/Category/Mode Change Effect
   useEffect(() => {
       // Clear timeout if exists (debounce)
       if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
@@ -126,7 +141,7 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
       return () => {
           if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
       };
-  }, [fetchPapers]);
+  }, [fetchPapers, mode]); // Add mode dependency explicitly although fetchPapers changes
 
   // Infinite Scroll Observer
   useEffect(() => {
@@ -153,8 +168,6 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
 
   const handleLike = async (paperId: string, liked: boolean) => {
       if (!user) {
-          // Trigger auth modal? For now just alert or ignore
-          // Ideally we would open the AuthModal via context or global state
           alert("Please sign in to like papers.");
           return; 
       }
@@ -169,10 +182,11 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ user_id: user.id, paper_id: paperId, liked: liked })
           });
+          
+          // If in "For You" mode, maybe refreshing would be good? 
+          // But that interrupts the user. Let's keep it static until refresh.
       } catch (err) {
           console.error("Failed to save like:", err);
-          // Revert on error?
-          // setLikedPaperIds(likedPaperIds);
       }
   };
 
@@ -192,24 +206,44 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
             </div>
         </div>
 
-        {/* Search Bar & Last Updated */}
-        <div className="container px-6 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-            <div className="relative w-full max-w-2xl">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <input 
-                    type="text" 
-                    placeholder="Search papers (e.g., 'transformer', 'agents')..." 
-                    className="w-full pl-10 pr-4 py-2.5 text-sm border-2 border-border focus:outline-none focus:border-foreground/40 transition-colors bg-card rounded-lg placeholder:text-muted-foreground/60 text-foreground shadow-sm"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                />
+        {/* Search Bar & Controls */}
+        <div className="container px-6 space-y-4">
+             {/* Feed Mode Toggle */}
+            <div className="flex items-center space-x-2">
+                <button
+                    onClick={() => setMode('latest')}
+                    className={`flex items-center space-x-2 px-4 py-2 rounded-full text-sm font-medium transition-colors border ${mode === 'latest' ? 'bg-primary text-primary-foreground border-primary' : 'bg-background text-muted-foreground border-border hover:bg-muted/50'}`}
+                >
+                    <Clock className="w-4 h-4" />
+                    <span>Latest</span>
+                </button>
+                <button
+                    onClick={() => setMode('for_you')}
+                    className={`flex items-center space-x-2 px-4 py-2 rounded-full text-sm font-medium transition-colors border ${mode === 'for_you' ? 'bg-primary text-primary-foreground border-primary' : 'bg-background text-muted-foreground border-border hover:bg-muted/50'}`}
+                >
+                    <Sparkles className="w-4 h-4" />
+                    <span>For You</span>
+                </button>
             </div>
-            {lastUpdated && (
-                <div className="flex-shrink-0 flex items-center text-[10px] text-muted-foreground bg-muted px-3 py-1.5 rounded-full" title={new Date(lastUpdated).toLocaleString()}>
-                    <RefreshCw className="w-3 h-3 mr-1.5 opacity-70" />
-                    Updated {formatRelativeTime(lastUpdated)}
+
+            <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+                <div className="relative w-full max-w-2xl">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <input 
+                        type="text" 
+                        placeholder="Search papers (e.g., 'transformer', 'agents')..." 
+                        className="w-full pl-10 pr-4 py-2.5 text-sm border-2 border-border focus:outline-none focus:border-foreground/40 transition-colors bg-card rounded-lg placeholder:text-muted-foreground/60 text-foreground shadow-sm"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
                 </div>
-            )}
+                {lastUpdated && (
+                    <div className="flex-shrink-0 flex items-center text-[10px] text-muted-foreground bg-muted px-3 py-1.5 rounded-full" title={new Date(lastUpdated).toLocaleString()}>
+                        <RefreshCw className="w-3 h-3 mr-1.5 opacity-70" />
+                        Updated {formatRelativeTime(lastUpdated)}
+                    </div>
+                )}
+            </div>
         </div>
 
         {/* Error State */}
@@ -229,11 +263,21 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
             </div>
         )}
 
-        {/* Empty State */}
+        {/* Empty State / Not Logged In */}
         {!loading && papers.length === 0 && !error && (
             <div className="container px-4 text-center text-muted-foreground p-12 bg-muted/30 rounded-xl border border-border border-dashed mx-auto max-w-4xl">
-                <p className="text-lg">No papers found.</p>
-                <p className="text-sm mt-2">{searchQuery ? "Try a different query." : "Check back later for new papers!"}</p>
+                {mode === 'for_you' && !user ? (
+                     <div className="space-y-3">
+                         <Sparkles className="w-8 h-8 mx-auto text-primary/50" />
+                         <p className="text-lg font-medium text-foreground">Personalized Recommendations</p>
+                         <p className="text-sm">Sign in to get paper recommendations based on your likes.</p>
+                     </div>
+                ) : (
+                    <>
+                        <p className="text-lg">No papers found.</p>
+                        <p className="text-sm mt-2">{searchQuery ? "Try a different query." : "Check back later for new papers!"}</p>
+                    </>
+                )}
             </div>
         )}
 

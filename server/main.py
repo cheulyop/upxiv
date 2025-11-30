@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from supabase import create_client, Client
+import numpy as np
 from embeddings import EmbeddingService
 from llm import LLMService
 from processor import DocumentProcessor
@@ -190,10 +191,16 @@ async def get_categories():
         print(f"Error fetching categories: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+import json
+
+# ... (rest of imports)
+
 @app.get("/papers/feed", response_model=List[Paper])
 async def get_feed(
     q: Optional[str] = Query(None, description="Search query"),
     category: Optional[str] = Query(None, description="Filter by category"),
+    mode: str = Query("latest", description="Feed mode: 'latest' or 'for_you'"),
+    user_id: Optional[str] = Query(None, description="User ID for personalization"),
     limit: int = 10,
     offset: int = 0
 ):
@@ -215,6 +222,93 @@ async def get_feed(
             ).execute()
             
             papers = response.data
+        elif mode == "for_you" and user_id:
+             # 1. Get likes
+             interactions = supabase.table("interactions").select("paper_id").eq("user_id", user_id).eq("liked", True).execute()
+             liked_ids = [i['paper_id'] for i in interactions.data]
+             
+             if not liked_ids:
+                 # Fallback to latest if no likes
+                 query_builder = supabase.table("papers").select("*").order("published_at", desc=True).range(offset, offset + limit - 1)
+                 if category:
+                    query_builder = query_builder.eq("category", category)
+                 return query_builder.execute().data
+             
+             # 2. Get embeddings for recent likes (limit to last 50 to keep it fast)
+             recent_liked_ids = liked_ids[-50:] 
+             
+             papers_with_emb = supabase.table("papers").select("embedding").in_("id", recent_liked_ids).execute()
+             
+             # FIX: Ensure embeddings are list of floats
+             embeddings = []
+             for p in papers_with_emb.data:
+                 emb = p.get('embedding')
+                 if emb:
+                     if isinstance(emb, str):
+                         try:
+                             emb = json.loads(emb)
+                         except:
+                             continue # Skip malformed
+                     embeddings.append(emb)
+             
+             if not embeddings:
+                  # Should not happen if likes exist, but safety check
+                  return supabase.table("papers").select("*").order("published_at", desc=True).limit(limit).execute().data
+
+             # 3. Calculate Average Profile
+             # Ensure we have a matrix of floats
+             embedding_matrix = np.array(embeddings, dtype=float)
+             avg_embedding = np.mean(embedding_matrix, axis=0).tolist()
+             
+             # 4. Search (Fetch more to allow filtering)
+             # We want to filter out papers the user has already liked.
+             # AND we need to fetch enough to cover the offset since match_papers doesn't support offset directly.
+             
+             # Heuristic: We need (offset + limit) items *after* filtering. 
+             # Since we don't know how many will be filtered, we add a buffer.
+             total_needed = offset + limit + len(liked_ids) + 10
+             
+             # Cap max fetch to avoid performance issues (e.g. 200 items max for personalization)
+             MAX_RECOMMENDATIONS = 8
+             if total_needed > MAX_RECOMMENDATIONS:
+                 total_needed = MAX_RECOMMENDATIONS
+             
+             # If offset is already beyond our max capability, return empty
+             if offset >= MAX_RECOMMENDATIONS:
+                 return []
+             
+             response = supabase.rpc(
+                "match_papers",
+                {
+                    "query_embedding": avg_embedding,
+                    "query_text": None, # Pure vector search
+                    "match_threshold": 0.20, # Lower threshold for discovery
+                    "match_count": total_needed, 
+                    "rrf_k": 60
+                }
+            ).execute()
+            
+             candidates = response.data
+             
+             # 5. Filter & Paginate
+             valid_papers = []
+             liked_set = set(liked_ids)
+             
+             for p in candidates:
+                 # Filter out already liked
+                 if p['id'] in liked_set:
+                     continue
+                 
+                 # Filter by category if requested
+                 if category and p['category'] != category:
+                     continue
+                     
+                 valid_papers.append(p)
+             
+             # Apply Offset & Limit to the filtered list
+             # If we don't have enough papers to satisfy the offset, this returns empty []
+             papers = valid_papers[offset : offset + limit]
+
         else:
             # Standard Fetch (Latest)
             query_builder = supabase.table("papers").select("*").order("published_at", desc=True).range(offset, offset + limit - 1)
