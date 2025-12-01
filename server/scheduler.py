@@ -7,6 +7,8 @@ from scraper import ArxivScraper
 from processor import DocumentProcessor
 from logger import get_logger
 
+from prune import prune_old_chunks
+
 logger = get_logger("Scheduler")
 
 class Scheduler:
@@ -19,6 +21,7 @@ class Scheduler:
         self.task = None
         self.interval_minutes = 10  # Check every 10 minutes to avoid missing papers
         self.last_recovery_time = datetime.datetime.now()
+        self.last_prune_time = datetime.datetime.now() - datetime.timedelta(days=1) # Run immediately on start or wait? Let's run on start if needed or wait. Let's start "ready to prune"
 
     async def start(self):
         if self.running:
@@ -75,6 +78,13 @@ class Scheduler:
             try:
                 logger.info("Starting periodic fetch...")
                 
+                # Pruning Task (Daily)
+                now = datetime.datetime.now()
+                if (now - self.last_prune_time).total_seconds() > 86400: # 24 hours
+                    logger.info("Running Daily Pruning Task...")
+                    await prune_old_chunks(days_retention=90)
+                    self.last_prune_time = now
+
                 for cat in target_categories:
                     if not self.running: break
                     logger.info(f"Fetching {cat}...")

@@ -47,15 +47,27 @@ class DocumentProcessor:
         ]
         
         headers = {
-            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Accept": "application/pdf,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.5",
+            "Referer": "https://arxiv.org/"
         }
             
         async with aiohttp.ClientSession(headers=headers) as session:
             for target_url in urls_to_try:
                 try:
+                    # random sleep to avoid robotic patterns
+                    await asyncio.sleep(0.5) 
                     async with session.get(target_url) as response:
                         if response.status == 200:
-                            return await response.read()
+                            content = await response.read()
+                            
+                            # Validate PDF Magic Bytes
+                            if not content.startswith(b'%PDF-'):
+                                print(f"Warning: Downloaded content from {target_url} is not a valid PDF (Magic Bytes missing). Likely HTML.")
+                                continue
+                                
+                            return content
                         elif response.status in [404, 403]:
                             # Log warning but continue to next fallback
                             # print(f"Warning: {target_url} returned {response.status}. Trying fallback...")

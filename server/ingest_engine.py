@@ -8,7 +8,7 @@ from logger import get_logger
 logger = get_logger("IngestionEngine")
 
 class IngestionEngine:
-    def __init__(self, supabase_client: Client, processor: DocumentProcessor, download_limit: int = 3, process_limit: int = 15, worker_count: int = 20):
+    def __init__(self, supabase_client: Client, processor: DocumentProcessor, download_limit: int = 3, process_limit: int = 15, worker_count: int = 2):
         self.supabase = supabase_client
         self.processor = processor
         self.queue = asyncio.PriorityQueue()
@@ -19,6 +19,10 @@ class IngestionEngine:
         # Track processed IDs and their priority. Dict[str, int]
         self.processed_ids: Dict[str, int] = {}
         self.worker_tasks: List[asyncio.Task] = []
+        
+        # Global Rate Limiter for ArXiv
+        self.rate_limit_lock = asyncio.Lock()
+        self.last_request_time = 0.0
 
     async def start(self):
         """Starts the background workers."""
@@ -122,6 +126,14 @@ class IngestionEngine:
         
         # 1. Download Phase (Strict Limit)
         async with self.download_sem:
+            # Enforce Global Rate Limit (max 1 req / 3 sec)
+            async with self.rate_limit_lock:
+                now = time.time()
+                time_since_last = now - self.last_request_time
+                if time_since_last < 3.0:
+                    await asyncio.sleep(3.0 - time_since_last)
+                self.last_request_time = time.time()
+
             try:
                 pdf_bytes = await self.processor.download_pdf(pdf_url)
             except Exception as e:
