@@ -1,7 +1,7 @@
 # Project Progress
 
-**Current Status**: **Final UI Polish**
-The application is feature-complete. Recent efforts have focused on refining the UI (Sidebar, Feed loading states) and cleaning up the codebase (removing unused imports) in preparation for deployment.
+**Current Status**: **Centralized Logging**
+Replaced ad-hoc `print` statements with a centralized `logging` configuration (`server/logger.py`) across all server components. This provides consistent timestamped logs for better observability.
 
 **Next Steps**:
 1.  **Deployment Config**: Finalize `vercel.json` (or `netlify.toml`) and server deployment settings.
@@ -14,6 +14,8 @@ The application is feature-complete. Recent efforts have focused on refining the
 
 ## History Summary
 
+- **2025-12-01**: [Centralized Logging](../history/SUMMARY-2025-12-01-centralized-logging.md) — Implemented `server/logger.py` and refactored all server components to use structured logging.
+- **2025-12-01**: [Backfill Engine & Categories](../history/SUMMARY-2025-12-01-backfill-engine.md) — Implemented `BackfillEngine` for historical metadata ingestion and expanded ArXiv categories to `cs.MA`, `cs.IR`, etc.
 - **2025-11-30**: [Math Rendering Fixes](../history/SUMMARY-2025-11-30-math-rendering.md) — Fixed LaTeX equation rendering in paper titles and chat by integrating KaTeX.
 - **2025-11-30**: [UI Cleanup & Polish](../history/SUMMARY-2025-11-30-ui-cleanup.md) — Implemented AnimatedCube loading state in Feed and removed unused imports across client components.
 - **2025-11-30**: [Sidebar Layout Fixes](../history/SUMMARY-2025-11-30-sidebar-layout-fixes.md) — Fixed height jumps and unified padding (`py-2`) for Categories and Recent Chats sections to ensure smooth transitions.
