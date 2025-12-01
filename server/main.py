@@ -14,6 +14,7 @@ from processor import DocumentProcessor
 from ingest_engine import IngestionEngine
 from scraper import ArxivScraper
 from scheduler import Scheduler
+from backfill import BackfillEngine
 import uvicorn
 
 load_dotenv()
@@ -36,6 +37,9 @@ ingestion_engine = IngestionEngine(supabase, doc_processor, concurrency_limit=3)
 
 # Initialize Scheduler
 scheduler = Scheduler(supabase, ingestion_engine, scraper, doc_processor)
+
+# Initialize Backfill Engine
+backfill_engine = BackfillEngine(supabase, scraper, doc_processor)
 
 # In-memory locks for lazy ingestion
 ingestion_locks: Dict[str, asyncio.Lock] = {}
@@ -153,9 +157,11 @@ async def trigger_ingestion_task(category: str, limit: int):
 async def startup_event():
     await ingestion_engine.start()
     await scheduler.start()
+    await backfill_engine.start()
 
 @app.on_event("shutdown")
 async def shutdown_event():
+    await backfill_engine.stop()
     await scheduler.stop()
     await ingestion_engine.stop()
 
