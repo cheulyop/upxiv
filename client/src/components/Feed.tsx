@@ -84,10 +84,17 @@ export function Feed({ searchQuery, setSearchQuery, category }: FeedProps) {
       
       const data = await response.json();
       
+      // Deduplicate incoming data to ensure no internal duplicates
+      const uniqueData = Array.from(new Map(data.map((item: Paper) => [item.id, item])).values());
+
       if (isReset) {
-          setPapers(data);
+          setPapers(uniqueData as Paper[]);
       } else {
-          setPapers(prev => [...prev, ...data]);
+          setPapers(prev => {
+              const existingIds = new Set(prev.map(p => p.id));
+              const newPapers = (uniqueData as Paper[]).filter(p => !existingIds.has(p.id));
+              return [...prev, ...newPapers];
+          });
       }
       
       // If searching, we only show top matches (no pagination yet on backend for vector search)
