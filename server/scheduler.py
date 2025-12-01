@@ -18,6 +18,7 @@ class Scheduler:
         self.running = False
         self.task = None
         self.interval_minutes = 10  # Check every 10 minutes to avoid missing papers
+        self.last_recovery_time = datetime.datetime.now()
 
     async def start(self):
         if self.running:
@@ -45,10 +46,10 @@ class Scheduler:
                 logger.info("No pending jobs found.")
                 return
 
-            logger.info(f"Found {len(papers)} pending papers. Re-queuing with High Priority...")
+            logger.info(f"Found {len(papers)} pending papers. Re-queuing with Retry Priority (5)...")
             for paper in papers:
-                # High priority for recovery too
-                await self.ingestion_engine.add_job(paper, priority=1)
+                # Priority 5 (Medium) - Lower than fresh news (1), Higher than backfill (10)
+                await self.ingestion_engine.add_job(paper, priority=5)
                 
         except Exception as e:
             logger.error(f"Error recovering jobs: {e}")
@@ -86,6 +87,12 @@ class Scheduler:
                     self.supabase.table("system_status").upsert({"key": "last_arxiv_check", "value": datetime.datetime.now(datetime.timezone.utc).isoformat()}).execute()
                 except Exception as e:
                     logger.error(f"Failed to update system status: {e}")
+                
+                # Periodic Recovery (Every 30 mins)
+                now = datetime.datetime.now()
+                if (now - self.last_recovery_time).total_seconds() > 1800:
+                    await self.recover_pending_jobs()
+                    self.last_recovery_time = now
 
                 logger.info(f"Job finished. Sleeping for {self.interval_minutes} minutes.")
             except Exception as e:
