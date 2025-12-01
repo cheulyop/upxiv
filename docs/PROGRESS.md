@@ -1,7 +1,7 @@
 # Project Progress
 
-**Current Status**: **Centralized Logging**
-Replaced ad-hoc `print` statements with a centralized `logging` configuration (`server/logger.py`) across all server components. This provides consistent timestamped logs for better observability.
+**Current Status**: **Pipeline Optimization**
+Implemented a Priority Queue and Dynamic Throttling system to balance the high-volume historical backfill with the need for low-latency processing of new papers. The system now prioritizes fresh content while safely churning through history in the background.
 
 **Next Steps**:
 1.  **Deployment Config**: Finalize `vercel.json` (or `netlify.toml`) and server deployment settings.
@@ -14,6 +14,7 @@ Replaced ad-hoc `print` statements with a centralized `logging` configuration (`
 
 ## History Summary
 
+- **2025-12-01**: [Priority Queue & Throttling](../history/SUMMARY-2025-12-01-priority-queue.md) — Implemented `asyncio.PriorityQueue` and dynamic throttling to prevent backfill from blocking new paper ingestion.
 - **2025-12-01**: [Centralized Logging](../history/SUMMARY-2025-12-01-centralized-logging.md) — Implemented `server/logger.py` and refactored all server components to use structured logging.
 - **2025-12-01**: [Backfill Engine & Categories](../history/SUMMARY-2025-12-01-backfill-engine.md) — Implemented `BackfillEngine` for historical metadata ingestion and expanded ArXiv categories to `cs.MA`, `cs.IR`, etc.
 - **2025-11-30**: [Math Rendering Fixes](../history/SUMMARY-2025-11-30-math-rendering.md) — Fixed LaTeX equation rendering in paper titles and chat by integrating KaTeX.
