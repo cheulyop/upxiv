@@ -14,6 +14,7 @@ Resolved critical backend validation errors, ingestion blockers (ArXiv soft bloc
 
 ## History Summary
 
+- **2025-12-01**: [Scraper Robustness](../history/SUMMARY-2025-12-01-scraper-robustness.md) — Configured `arxiv.Client` with rate limiting and retries to handle 503 errors and ensure stable metadata fetching.
 - **2025-12-01**: [Data Consistency Fix](../history/SUMMARY-2025-12-01-data-consistency-fix.md) — Implemented auto-healing for "zombie" papers (ingested but flag missing) in both API and Scheduler.
 - **2025-12-01**: [Backfill Logic Refinement](../history/SUMMARY-2025-12-01-backfill-logic-refinement.md) — Improved backfill throttling to be fine-grained (preventing queue overflows) and reverted to strict 90-day retention to maximize data depth.
 - **2025-12-01**: [Data Lifecycle Optimization](../history/SUMMARY-2025-12-01-data-lifecycle-optimization.md) — Implemented "Smart Backfill" with retention cutoff and increased pruning frequency to hourly to prevent database bloat.
