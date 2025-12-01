@@ -22,6 +22,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(session)
       setUser(session?.user ?? null)
       setLoading(false)
+    }).catch((err) => {
+        console.error("Auth initialization error:", err)
+        setSession(null)
+        setUser(null)
+        setLoading(false)
+        // Optional: Force sign out to clear potentially corrupt local storage
+        // supabase.auth.signOut() 
     })
 
     // Listen for changes on auth state (logged in, signed out, etc.)
