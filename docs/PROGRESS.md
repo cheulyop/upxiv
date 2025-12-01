@@ -1,7 +1,7 @@
 # Project Progress
 
-**Current Status**: **Pipeline Optimization (Robust Recovery)**
-Implemented a robust recovery system for the ingestion pipeline. The system now includes a multi-stage fallback strategy for PDF downloading (handling ArXiv version suffixes and redirects), sets correct User-Agent headers, and runs a periodic (30-min) scheduler job to retry stuck papers with medium priority. This ensures transient errors don't cause data loss or pipeline blockages.
+**Current Status**: **Stability & Polishing**
+Resolved critical backend validation errors and frontend rendering warnings. The system is now robust against partial data and prevents duplicate items in the infinite scroll feed. Focus is shifting to deployment configuration and final verification.
 
 **Next Steps**:
 1.  **Deployment Config**: Finalize `vercel.json` (or `netlify.toml`) and server deployment settings.
@@ -14,6 +14,8 @@ Implemented a robust recovery system for the ingestion pipeline. The system now 
 
 ## History Summary
 
+- **2025-12-01**: [Client Duplicate Key Fix](../history/SUMMARY-2025-12-01-client-duplicate-key-fix.md) — Prevented duplicate papers in Feed by filtering incoming data against existing IDs.
+- **2025-12-01**: [API Robustness Fix](../history/SUMMARY-2025-12-01-api-robustness-fix.md) — Resolved 500 errors in feed by sanitizing response data and fixing `categories` ingestion in backfill/manual triggers.
 - **2025-12-01**: [Robust Ingestion & Recovery](../history/SUMMARY-2025-12-01-robust-recovery.md) — Implemented robust PDF download strategy (User-Agent, URL fallbacks) and periodic stuck job recovery.
 - **2025-12-01**: [Ingestion Engine Optimization](../history/SUMMARY-2025-12-01-ingestion-optimization.md) — Implemented Dual Semaphore pattern and Priority Boost (User Demand = Priority 0) for responsive yet safe ingestion.
 - **2025-12-01**: [Priority Queue & Throttling](../history/SUMMARY-2025-12-01-priority-queue.md) — Implemented `asyncio.PriorityQueue` and dynamic throttling to prevent backfill from blocking new paper ingestion.
