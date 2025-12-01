@@ -25,11 +25,19 @@ class DocumentProcessor:
 
     async def download_pdf(self, url: str) -> Optional[bytes]:
         """Downloads PDF content asynchronously."""
-        # Convert arxiv abstract URL to PDF URL if needed
+        # Fix ArXiv URL if needed
         if "arxiv.org/abs/" in url:
-            url = url.replace("arxiv.org/abs/", "arxiv.org/pdf/") + ".pdf"
+            url = url.replace("arxiv.org/abs/", "arxiv.org/pdf/")
+        
+        # Ensure it ends with .pdf for direct access (avoids some redirects)
+        if "arxiv.org/pdf/" in url and not url.endswith(".pdf"):
+            url += ".pdf"
             
-        async with aiohttp.ClientSession() as session:
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        }
+            
+        async with aiohttp.ClientSession(headers=headers) as session:
             try:
                 async with session.get(url) as response:
                     if response.status == 200:
