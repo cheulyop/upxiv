@@ -1,5 +1,6 @@
 import asyncio
-from typing import Dict, List, Set
+import time
+from typing import Dict, List, Set, Tuple
 from supabase import Client
 from processor import DocumentProcessor
 from logger import get_logger
@@ -10,7 +11,7 @@ class IngestionEngine:
     def __init__(self, supabase_client: Client, processor: DocumentProcessor, concurrency_limit: int = 5):
         self.supabase = supabase_client
         self.processor = processor
-        self.queue = asyncio.Queue()
+        self.queue = asyncio.PriorityQueue()
         self.semaphore = asyncio.Semaphore(concurrency_limit)
         self.running = False
         self.processed_ids: Set[str] = set()
@@ -35,10 +36,11 @@ class IngestionEngine:
                 pass
         logger.info("IngestionEngine stopped.")
 
-    async def add_job(self, paper: Dict):
+    async def add_job(self, paper: Dict, priority: int = 10):
         """
         Adds a paper to the processing queue.
-        Expected paper keys: 'id', 'pdf_url', 'title'
+        Lower priority number = Higher importance.
+        Default 10 = Low/Backfill. 1 = High/Scheduler.
         """
         paper_id = paper['id']
         
@@ -55,9 +57,11 @@ class IngestionEngine:
         except Exception as e:
             logger.error(f"Error checking DB for {paper_id}: {e}")
 
-        await self.queue.put(paper)
+        # Store as tuple (priority, timestamp, paper) to maintain order within priority
+        # timestamp ensures FIFO behavior for same-priority items
+        await self.queue.put((priority, time.time(), paper))
         self.processed_ids.add(paper_id)
-        logger.info(f"[{paper_id}] Added to ingestion queue. Queue size: {self.queue.qsize()}")
+        logger.info(f"[{paper_id}] Added to ingestion queue (Priority {priority}). Queue size: {self.queue.qsize()}")
 
     async def worker(self):
         """
@@ -65,7 +69,9 @@ class IngestionEngine:
         """
         while self.running:
             try:
-                paper = await self.queue.get()
+                # Get item from PriorityQueue
+                # item is (priority, timestamp, paper)
+                _, _, paper = await self.queue.get()
                 
                 async with self.semaphore:
                     await self.process_paper(paper)

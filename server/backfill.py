@@ -6,15 +6,17 @@ from typing import List, Optional
 from supabase import Client
 from scraper import ArxivScraper
 from processor import DocumentProcessor
+from ingest_engine import IngestionEngine
 from logger import get_logger
 
 logger = get_logger("BackfillEngine")
 
 class BackfillEngine:
-    def __init__(self, supabase: Client, scraper: ArxivScraper, doc_processor: DocumentProcessor):
+    def __init__(self, supabase: Client, scraper: ArxivScraper, doc_processor: DocumentProcessor, ingestion_engine: IngestionEngine):
         self.supabase = supabase
         self.scraper = scraper
         self.doc_processor = doc_processor
+        self.ingestion_engine = ingestion_engine
         self.running = False
         self.task = None
         
@@ -26,7 +28,8 @@ class BackfillEngine:
         ]
         self.window_days = 3
         self.sleep_seconds = 2
-        self.batch_sleep_seconds = 10 # Slightly slower to be safe in background
+        self.batch_sleep_seconds = 10 
+        self.max_queue_size = 50 # Pause if queue is larger than this
 
     async def start(self):
         if self.running:
@@ -86,6 +89,13 @@ class BackfillEngine:
 
         while self.running:
             try:
+                # 0. Throttling Check
+                qsize = self.ingestion_engine.queue.qsize()
+                if qsize >= self.max_queue_size:
+                    logger.info(f"Ingestion queue full ({qsize} >= {self.max_queue_size}). Backfill pausing for 30s...")
+                    await asyncio.sleep(30)
+                    continue
+
                 # Define Window
                 end_date = cursor
                 start_date = cursor - datetime.timedelta(days=self.window_days)
@@ -100,6 +110,11 @@ class BackfillEngine:
                 for category in self.target_categories:
                     if not self.running: break
                     
+                    # Double check throttling inside the loop
+                    if self.ingestion_engine.queue.qsize() >= self.max_queue_size:
+                         logger.info("Queue filled up mid-window. Pausing...")
+                         await asyncio.sleep(10)
+
                     query = f"cat:{category} AND submittedDate:[{query_start} TO {query_end}]"
                     
                     try:
@@ -133,6 +148,11 @@ class BackfillEngine:
                                 self.supabase.table("papers").upsert(records).execute()
                                 total_papers_in_window += len(records)
                                 logger.info(f"Saved {len(records)} papers for {category}")
+                                
+                                # Queue for Ingestion (Low Priority)
+                                for paper in papers:
+                                    await self.ingestion_engine.add_job(paper, priority=10)
+                                    
                             except Exception as e:
                                 logger.error(f"DB Error: {e}")
                         

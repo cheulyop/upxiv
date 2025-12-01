@@ -42,7 +42,7 @@ ingestion_engine = IngestionEngine(supabase, doc_processor, concurrency_limit=3)
 scheduler = Scheduler(supabase, ingestion_engine, scraper, doc_processor)
 
 # Initialize Backfill Engine
-backfill_engine = BackfillEngine(supabase, scraper, doc_processor)
+backfill_engine = BackfillEngine(supabase, scraper, doc_processor, ingestion_engine)
 
 # In-memory locks for lazy ingestion
 ingestion_locks: Dict[str, asyncio.Lock] = {}
@@ -144,7 +144,7 @@ async def trigger_ingestion_task(category: str, limit: int):
             
             # 2. Queue for Full Text Processing
             for paper in papers:
-                await ingestion_engine.add_job(paper)
+                await ingestion_engine.add_job(paper, priority=1)
                 
         except Exception as e:
             logger.error(f"Error in metadata upsert/embedding: {e}")

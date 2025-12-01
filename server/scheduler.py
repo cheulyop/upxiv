@@ -45,9 +45,10 @@ class Scheduler:
                 logger.info("No pending jobs found.")
                 return
 
-            logger.info(f"Found {len(papers)} pending papers. Re-queuing...")
+            logger.info(f"Found {len(papers)} pending papers. Re-queuing with High Priority...")
             for paper in papers:
-                await self.ingestion_engine.add_job(paper)
+                # High priority for recovery too
+                await self.ingestion_engine.add_job(paper, priority=1)
                 
         except Exception as e:
             logger.error(f"Error recovering jobs: {e}")
@@ -132,9 +133,9 @@ class Scheduler:
                 self.supabase.table("papers").upsert(records).execute()
                 logger.info(f"Upserted {len(records)} papers for {category}.")
                 
-                # Queue for ingestion
+                # Queue for ingestion - HIGH PRIORITY
                 for paper in papers:
-                    await self.ingestion_engine.add_job(paper)
+                    await self.ingestion_engine.add_job(paper, priority=1)
                     
             except Exception as e:
                 logger.error(f"DB/Embedding Error: {e}")
