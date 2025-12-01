@@ -1,7 +1,7 @@
 # Project Progress
 
-**Current Status**: **Pipeline Optimization (Priority Boost)**
-Implemented a "Priority Boost" mechanism where user requests (clicking a paper) trigger high-priority (`priority=0`) ingestion jobs that jump to the front of the queue. The system now safely handles concurrency using Dual Semaphores while ensuring users get content as fast as possible.
+**Current Status**: **Pipeline Optimization (Robust Recovery)**
+Implemented a robust recovery system for the ingestion pipeline. The system now includes a multi-stage fallback strategy for PDF downloading (handling ArXiv version suffixes and redirects), sets correct User-Agent headers, and runs a periodic (30-min) scheduler job to retry stuck papers with medium priority. This ensures transient errors don't cause data loss or pipeline blockages.
 
 **Next Steps**:
 1.  **Deployment Config**: Finalize `vercel.json` (or `netlify.toml`) and server deployment settings.
@@ -14,6 +14,7 @@ Implemented a "Priority Boost" mechanism where user requests (clicking a paper) 
 
 ## History Summary
 
+- **2025-12-01**: [Robust Ingestion & Recovery](../history/SUMMARY-2025-12-01-robust-recovery.md) — Implemented robust PDF download strategy (User-Agent, URL fallbacks) and periodic stuck job recovery.
 - **2025-12-01**: [Ingestion Engine Optimization](../history/SUMMARY-2025-12-01-ingestion-optimization.md) — Implemented Dual Semaphore pattern and Priority Boost (User Demand = Priority 0) for responsive yet safe ingestion.
 - **2025-12-01**: [Priority Queue & Throttling](../history/SUMMARY-2025-12-01-priority-queue.md) — Implemented `asyncio.PriorityQueue` and dynamic throttling to prevent backfill from blocking new paper ingestion.
 - **2025-12-01**: [Centralized Logging](../history/SUMMARY-2025-12-01-centralized-logging.md) — Implemented `server/logger.py` and refactored all server components to use structured logging.
