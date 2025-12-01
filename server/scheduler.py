@@ -109,10 +109,10 @@ class Scheduler:
             try:
                 logger.info("Starting periodic fetch...")
                 
-                # Pruning Task (Daily)
+                # Pruning Task (Hourly)
                 now = datetime.datetime.now()
-                if (now - self.last_prune_time).total_seconds() > 86400: # 24 hours
-                    logger.info("Running Daily Pruning Task...")
+                if (now - self.last_prune_time).total_seconds() > 3600: # 1 hour
+                    logger.info("Running Hourly Pruning Task...")
                     await prune_old_chunks(days_retention=90)
                     await self.sanity_check_data()
                     self.last_prune_time = now

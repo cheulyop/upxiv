@@ -14,6 +14,7 @@ Resolved critical backend validation errors, ingestion blockers (ArXiv soft bloc
 
 ## History Summary
 
+- **2025-12-01**: [Data Lifecycle Optimization](../history/SUMMARY-2025-12-01-data-lifecycle-optimization.md) — Implemented "Smart Backfill" with 90-day retention cutoff and increased pruning frequency to hourly to prevent database bloat.
 - **2025-12-01**: [Robust Ingestion & Recovery (Burst Mode)](../history/SUMMARY-2025-12-01-ingestion-fixes-async-api.md) — Fixed ArXiv blocking issues using burst-mode rate limiting on `export.arxiv.org` and resolved Upstage page limits by migrating to the Async API.
 - **2025-12-01**: [Client Duplicate Key Fix](../history/SUMMARY-2025-12-01-client-duplicate-key-fix.md) — Prevented duplicate papers in Feed by filtering incoming data against existing IDs.
 - **2025-12-01**: [API Robustness Fix](../history/SUMMARY-2025-12-01-api-robustness-fix.md) — Resolved 500 errors in feed by sanitizing response data and fixing `categories` ingestion in backfill/manual triggers.

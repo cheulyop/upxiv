@@ -30,6 +30,7 @@ class BackfillEngine:
         self.sleep_seconds = 2
         self.batch_sleep_seconds = 10 
         self.max_queue_size = 50 # Pause if queue is larger than this
+        self.retention_days = 90 # Stop backfilling if older than this
 
     async def start(self):
         if self.running:
@@ -100,6 +101,14 @@ class BackfillEngine:
                 end_date = cursor
                 start_date = cursor - datetime.timedelta(days=self.window_days)
                 
+                # Check Retention Limit
+                cutoff_date = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=self.retention_days)
+                if start_date < cutoff_date:
+                    logger.info(f"Backfill reached retention limit ({self.retention_days} days). Stopping backfill task.")
+                    # Optionally reset system status or just stop
+                    self.running = False
+                    break
+
                 query_start = self.format_arxiv_date(start_date)
                 query_end = self.format_arxiv_date(end_date)
                 
