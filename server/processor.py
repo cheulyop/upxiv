@@ -24,12 +24,17 @@ class DocumentProcessor:
         # Document Parse Endpoint
         self.parse_url = "https://api.upstage.ai/v1/document-ai/document-parse"
 
-    async def download_pdf(self, url: str) -> Optional[bytes]:
+    async def download_pdf(self, url: str, rate_limiter=None) -> Optional[bytes]:
         """Downloads PDF content asynchronously. Tries multiple URL formats to avoid 404s."""
         
-        # 1. Clean Base URL
-        if "arxiv.org/abs/" in url:
-            url = url.replace("arxiv.org/abs/", "arxiv.org/pdf/")
+        # 1. Clean Base URL and Switch to export.arxiv.org
+        if "arxiv.org" in url:
+            # Replace main domain with export domain if present, or just ensure it starts with export.
+            url = url.replace("https://arxiv.org", "https://export.arxiv.org")
+            url = url.replace("http://arxiv.org", "https://export.arxiv.org")
+            
+        if "/abs/" in url:
+            url = url.replace("/abs/", "/pdf/")
         
         # Strip existing .pdf to normalize
         if url.endswith(".pdf"):
@@ -46,8 +51,9 @@ class DocumentProcessor:
             url,                        # Fallback: No extension (rely on redirect)
         ]
         
+        # ArXiv requires a specific User-Agent format: App/Version; mailto:contact
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "User-Agent": "EWS-Hackathon-Bot/1.0; mailto:admin@example.com",
             "Accept": "application/pdf,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.5",
             "Referer": "https://arxiv.org/"
@@ -56,15 +62,19 @@ class DocumentProcessor:
         async with aiohttp.ClientSession(headers=headers) as session:
             for target_url in urls_to_try:
                 try:
-                    # random sleep to avoid robotic patterns
-                    await asyncio.sleep(0.5) 
+                    # Enforce strict rate limiting before EVERY request
+                    if rate_limiter:
+                        await rate_limiter()
+                    else:
+                        await asyncio.sleep(3.0) 
+
                     async with session.get(target_url) as response:
                         if response.status == 200:
                             content = await response.read()
                             
                             # Validate PDF Magic Bytes
                             if not content.startswith(b'%PDF-'):
-                                print(f"Warning: Downloaded content from {target_url} is not a valid PDF (Magic Bytes missing). Likely HTML.")
+                                print(f"Warning: Downloaded content from {target_url} is not a valid PDF (Magic Bytes missing). Likely HTML (Soft Block).")
                                 continue
                                 
                             return content
@@ -85,30 +95,83 @@ class DocumentProcessor:
 
     async def parse_with_upstage(self, file_content: bytes, filename: str = "paper.pdf") -> str:
         """
-        Sends PDF bytes to Upstage Document Parse API and returns Markdown.
+        Sends PDF bytes to Upstage Document Parse API (Async) and returns Markdown.
+        Supports up to 1000 pages.
         """
         headers = {"Authorization": f"Bearer {self.upstage_api_key}"}
         
-        # Determine strict or plain based on preference. 
-        # For papers, we might want to capture tables well.
-        
+        # 1. Submit Job to Async Endpoint
+        submit_url = "https://api.upstage.ai/v1/document-digitization/async"
         data = aiohttp.FormData()
         data.add_field('document', file_content, filename=filename, content_type='application/pdf')
-        # data.add_field('ocr', 'force') # Optional: force OCR if needed
-        data.add_field('output_format', 'markdown') 
+        data.add_field('model', 'document-parse') 
+        data.add_field('output_format', 'markdown')
 
         async with aiohttp.ClientSession() as session:
             try:
-                async with session.post(self.parse_url, headers=headers, data=data) as response:
-                    if response.status == 200:
-                        result = await response.json()
-                        return result.get('content', {}).get('markdown', '')
-                    else:
+                # Submit
+                async with session.post(submit_url, headers=headers, data=data) as response:
+                    if response.status != 200:
                         err_text = await response.text()
-                        print(f"Upstage DP Error {response.status}: {err_text}")
+                        print(f"Upstage DP (Submit) Error {response.status}: {err_text}")
                         return ""
+                    
+                    submit_res = await response.json()
+                    request_id = submit_res.get('request_id')
+                    
+                if not request_id:
+                    print("Upstage DP: No request_id received.")
+                    return ""
+
+                # 2. Poll for Completion
+                status_url = f"https://api.upstage.ai/v1/document-digitization/requests/{request_id}"
+                
+                # Poll every 2s, timeout after 5 minutes (300s) for large docs
+                start_time = asyncio.get_event_loop().time()
+                while (asyncio.get_event_loop().time() - start_time) < 300:
+                    await asyncio.sleep(2) 
+                    
+                    async with session.get(status_url, headers=headers) as status_response:
+                        if status_response.status != 200:
+                            print(f"Upstage DP (Poll) Error {status_response.status}")
+                            continue 
+                        
+                        status_data = await status_response.json()
+                        status = status_data.get('status')
+                        
+                        if status == 'completed':
+                            # 3. Download and Merge Batches
+                            batches = status_data.get('batches', [])
+                            batches.sort(key=lambda x: x['id']) # Ensure order
+                            
+                            full_markdown = ""
+                            
+                            for batch in batches:
+                                download_url = batch.get('download_url')
+                                if not download_url:
+                                    continue
+                                    
+                                async with session.get(download_url) as batch_res:
+                                    if batch_res.status == 200:
+                                        batch_json = await batch_res.json()
+                                        # batch_json matches the standard sync response structure
+                                        markdown_part = batch_json.get('content', {}).get('markdown', '')
+                                        full_markdown += markdown_part + "\n\n"
+                                    else:
+                                        print(f"Error downloading batch {batch['id']}")
+                            
+                            return full_markdown
+                            
+                        elif status == 'failed':
+                            print(f"Upstage DP Job Failed: {status_data.get('failure_message')}")
+                            return ""
+                        # Else: 'created', 'processing' -> continue loop
+                
+                print(f"Upstage DP Timeout for {filename}")
+                return ""
+
             except Exception as e:
-                print(f"Error parsing document: {e}")
+                print(f"Error parsing document (Async): {e}")
                 return ""
 
     def chunk_markdown(self, markdown_text: str) -> List[Dict]:

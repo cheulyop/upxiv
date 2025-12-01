@@ -36,7 +36,7 @@ doc_processor = DocumentProcessor()
 scraper = ArxivScraper()
 
 # Initialize IngestionEngine (Dual Semaphore: 3 for Download, 20 for Process)
-ingestion_engine = IngestionEngine(supabase, doc_processor, download_limit=3, process_limit=20, worker_count=25)
+ingestion_engine = IngestionEngine(supabase, doc_processor, download_limit=4, process_limit=20, worker_count=25)
 
 # Initialize Scheduler
 scheduler = Scheduler(supabase, ingestion_engine, scraper, doc_processor)

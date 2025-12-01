@@ -8,7 +8,7 @@ from logger import get_logger
 logger = get_logger("IngestionEngine")
 
 class IngestionEngine:
-    def __init__(self, supabase_client: Client, processor: DocumentProcessor, download_limit: int = 3, process_limit: int = 15, worker_count: int = 2):
+    def __init__(self, supabase_client: Client, processor: DocumentProcessor, download_limit: int = 4, process_limit: int = 15, worker_count: int = 2):
         self.supabase = supabase_client
         self.processor = processor
         self.queue = asyncio.PriorityQueue()
@@ -20,9 +20,39 @@ class IngestionEngine:
         self.processed_ids: Dict[str, int] = {}
         self.worker_tasks: List[asyncio.Task] = []
         
-        # Global Rate Limiter for ArXiv
+        # Token Bucket Rate Limiter for ArXiv (export.arxiv.org)
+        # Policy: 4 requests per second
         self.rate_limit_lock = asyncio.Lock()
-        self.last_request_time = 0.0
+        self.tokens = 4
+        self.last_refill = time.time()
+        self.refill_rate = 1.0 # seconds between refills
+
+    async def _enforce_rate_limit(self):
+        """
+        Token Bucket Rate Limiter.
+        Allows bursts of 4 requests, then forces a wait.
+        """
+        async with self.rate_limit_lock:
+            now = time.time()
+            time_since_refill = now - self.last_refill
+            
+            # Refill tokens if refill period has passed
+            if time_since_refill >= self.refill_rate:
+                self.tokens = 4
+                self.last_refill = now
+            
+            if self.tokens > 0:
+                self.tokens -= 1
+                return # Go ahead
+            else:
+                # No tokens left, wait until next refill window
+                wait_time = self.refill_rate - time_since_refill
+                if wait_time > 0:
+                    await asyncio.sleep(wait_time)
+                
+                # After waiting, refill and consume 1
+                self.tokens = 3 # 4 - 1
+                self.last_refill = time.time()
 
     async def start(self):
         """Starts the background workers."""
@@ -126,16 +156,9 @@ class IngestionEngine:
         
         # 1. Download Phase (Strict Limit)
         async with self.download_sem:
-            # Enforce Global Rate Limit (max 1 req / 3 sec)
-            async with self.rate_limit_lock:
-                now = time.time()
-                time_since_last = now - self.last_request_time
-                if time_since_last < 3.0:
-                    await asyncio.sleep(3.0 - time_since_last)
-                self.last_request_time = time.time()
-
             try:
-                pdf_bytes = await self.processor.download_pdf(pdf_url)
+                # Pass the rate limiter callback to enforce policy on every request (including retries)
+                pdf_bytes = await self.processor.download_pdf(pdf_url, rate_limiter=self._enforce_rate_limit)
             except Exception as e:
                 logger.error(f"[{paper_id}] Download Error: {e}")
                 return

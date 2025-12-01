@@ -1,7 +1,7 @@
 # Project Progress
 
 **Current Status**: **Stability & Polishing**
-Resolved critical backend validation errors and frontend rendering warnings. The system is now robust against partial data and prevents duplicate items in the infinite scroll feed. Focus is shifting to deployment configuration and final verification.
+Resolved critical backend validation errors, ingestion blockers (ArXiv soft blocks), and API limits (Upstage 413). The system is now robust against partial data and large document ingestion. Focus is shifting to deployment configuration and final verification.
 
 **Next Steps**:
 1.  **Deployment Config**: Finalize `vercel.json` (or `netlify.toml`) and server deployment settings.
@@ -14,6 +14,7 @@ Resolved critical backend validation errors and frontend rendering warnings. The
 
 ## History Summary
 
+- **2025-12-01**: [Robust Ingestion & Recovery (Burst Mode)](../history/SUMMARY-2025-12-01-ingestion-fixes-async-api.md) — Fixed ArXiv blocking issues using burst-mode rate limiting on `export.arxiv.org` and resolved Upstage page limits by migrating to the Async API.
 - **2025-12-01**: [Client Duplicate Key Fix](../history/SUMMARY-2025-12-01-client-duplicate-key-fix.md) — Prevented duplicate papers in Feed by filtering incoming data against existing IDs.
 - **2025-12-01**: [API Robustness Fix](../history/SUMMARY-2025-12-01-api-robustness-fix.md) — Resolved 500 errors in feed by sanitizing response data and fixing `categories` ingestion in backfill/manual triggers.
 - **2025-12-01**: [Robust Ingestion & Recovery](../history/SUMMARY-2025-12-01-robust-recovery.md) — Implemented robust PDF download strategy (User-Agent, URL fallbacks) and periodic stuck job recovery.
