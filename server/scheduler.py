@@ -5,6 +5,9 @@ from supabase import Client
 from ingest_engine import IngestionEngine
 from scraper import ArxivScraper
 from processor import DocumentProcessor
+from logger import get_logger
+
+logger = get_logger("Scheduler")
 
 class Scheduler:
     def __init__(self, supabase: Client, ingestion_engine: IngestionEngine, scraper: ArxivScraper, doc_processor: DocumentProcessor):
@@ -25,13 +28,13 @@ class Scheduler:
         await self.recover_pending_jobs()
         
         self.task = asyncio.create_task(self.loop())
-        print("Scheduler started.")
+        logger.info("Scheduler started.")
 
     async def recover_pending_jobs(self):
         """
         Refills the queue with papers that are in DB but not yet ingested.
         """
-        print("Scheduler: Checking for pending/stuck jobs...")
+        logger.info("Checking for pending/stuck jobs...")
         try:
             # Fetch papers where is_ingested is false (or null)
             # Limit to 50 to prevent flooding on startup
@@ -39,15 +42,15 @@ class Scheduler:
             
             papers = res.data
             if not papers:
-                print("Scheduler: No pending jobs found.")
+                logger.info("No pending jobs found.")
                 return
 
-            print(f"Scheduler: Found {len(papers)} pending papers. Re-queuing...")
+            logger.info(f"Found {len(papers)} pending papers. Re-queuing...")
             for paper in papers:
                 await self.ingestion_engine.add_job(paper)
                 
         except Exception as e:
-            print(f"Scheduler: Error recovering jobs: {e}")
+            logger.error(f"Error recovering jobs: {e}")
 
     async def stop(self):
         self.running = False
@@ -57,7 +60,7 @@ class Scheduler:
                 await self.task
             except asyncio.CancelledError:
                 pass
-        print("Scheduler stopped.")
+        logger.info("Scheduler stopped.")
 
     async def loop(self):
         target_categories = [
@@ -68,11 +71,11 @@ class Scheduler:
         
         while self.running:
             try:
-                print("Scheduler: Starting periodic fetch...")
+                logger.info("Starting periodic fetch...")
                 
                 for cat in target_categories:
                     if not self.running: break
-                    print(f"Scheduler: Fetching {cat}...")
+                    logger.info(f"Fetching {cat}...")
                     await self.run_fetch_job(cat)
                     # Short pause between categories to be nice to ArXiv/Upstage
                     await asyncio.sleep(5) 
@@ -81,11 +84,11 @@ class Scheduler:
                 try:
                     self.supabase.table("system_status").upsert({"key": "last_arxiv_check", "value": datetime.datetime.now(datetime.timezone.utc).isoformat()}).execute()
                 except Exception as e:
-                    print(f"Scheduler: Failed to update system status: {e}")
+                    logger.error(f"Failed to update system status: {e}")
 
-                print(f"Scheduler: Job finished. Sleeping for {self.interval_minutes} minutes.")
+                logger.info(f"Job finished. Sleeping for {self.interval_minutes} minutes.")
             except Exception as e:
-                print(f"Scheduler Error: {e}")
+                logger.error(f"Scheduler Error: {e}")
             
             # Sleep
             await asyncio.sleep(self.interval_minutes * 60)
@@ -99,7 +102,7 @@ class Scheduler:
             papers = await loop.run_in_executor(None, lambda: self.scraper.fetch_papers(f"cat:{category}", max_results=limit))
             
             if not papers:
-                print(f"Scheduler: No papers found for {category}.")
+                logger.info(f"No papers found for {category}.")
                 return
 
             records = []
@@ -127,14 +130,14 @@ class Scheduler:
                         record['embedding'] = embeddings[i]
                 
                 self.supabase.table("papers").upsert(records).execute()
-                print(f"Scheduler: Upserted {len(records)} papers for {category}.")
+                logger.info(f"Upserted {len(records)} papers for {category}.")
                 
                 # Queue for ingestion
                 for paper in papers:
                     await self.ingestion_engine.add_job(paper)
                     
             except Exception as e:
-                print(f"Scheduler: DB/Embedding Error: {e}")
+                logger.error(f"DB/Embedding Error: {e}")
 
         except Exception as e:
-            print(f"Scheduler: Job Execution Error: {e}")
+            logger.error(f"Job Execution Error: {e}")

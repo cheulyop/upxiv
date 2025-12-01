@@ -16,8 +16,11 @@ from scraper import ArxivScraper
 from scheduler import Scheduler
 from backfill import BackfillEngine
 import uvicorn
+from logger import get_logger
 
 load_dotenv()
+
+logger = get_logger("API")
 
 # Initialize Supabase and Services
 SUPABASE_URL = os.getenv("SUPABASE_URL")
@@ -100,16 +103,16 @@ class ChatMessage(BaseModel):
 # --- Helper Functions ---
 
 async def trigger_ingestion_task(category: str, limit: int):
-    print(f"Triggering background ingestion for {category} (limit={limit})...", flush=True)
+    logger.info(f"Triggering background ingestion for {category} (limit={limit})...")
     try:
         loop = asyncio.get_event_loop()
         # Run synchronous scraper in a thread pool to avoid blocking the loop
         papers = await loop.run_in_executor(None, lambda: scraper.fetch_papers(f"cat:{category}", max_results=limit))
         
-        print(f"Fetched {len(papers)} papers from ArXiv.", flush=True)
+        logger.info(f"Fetched {len(papers)} papers from ArXiv.")
 
         if not papers:
-            print("No papers found.", flush=True)
+            logger.info("No papers found.")
             return
 
         # 1. Save Metadata First (Sync Feed)
@@ -137,17 +140,17 @@ async def trigger_ingestion_task(category: str, limit: int):
             
             # Save to DB
             supabase.table("papers").upsert(records).execute()
-            print(f"Upserted {len(records)} paper metadata records.", flush=True)
+            logger.info(f"Upserted {len(records)} paper metadata records.")
             
             # 2. Queue for Full Text Processing
             for paper in papers:
                 await ingestion_engine.add_job(paper)
                 
         except Exception as e:
-            print(f"Error in metadata upsert/embedding: {e}", flush=True)
+            logger.error(f"Error in metadata upsert/embedding: {e}")
 
     except Exception as e:
-        print(f"CRITICAL ERROR in ingestion task: {e}", flush=True)
+        logger.error(f"CRITICAL ERROR in ingestion task: {e}")
         import traceback
         traceback.print_exc()
 
@@ -179,7 +182,7 @@ async def get_system_status():
             return {"last_updated": response.data[0]['value']}
         return {"last_updated": None}
     except Exception as e:
-        print(f"Error fetching system status: {e}")
+        logger.error(f"Error fetching system status: {e}")
         return {"last_updated": None}
 
 @app.post("/admin/trigger-ingest")
@@ -194,7 +197,7 @@ async def get_categories():
         categories = sorted(list(set(item['category'] for item in response.data if item.get('category'))))
         return categories
     except Exception as e:
-        print(f"Error fetching categories: {e}")
+        logger.error(f"Error fetching categories: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 import json
@@ -213,7 +216,7 @@ async def get_feed(
     try:
         if q:
             # Hybrid Search (Vector + FTS)
-            print(f"Generating embedding for query: {q}")
+            logger.info(f"Generating embedding for query: {q}")
             query_embedding = embedding_service.generate_embedding(q, model="solar-embedding-1-large-query")
             
             response = supabase.rpc(
@@ -328,7 +331,7 @@ async def get_feed(
         return papers
         
     except Exception as e:
-        print(f"Error fetching feed: {e}")
+        logger.error(f"Error fetching feed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/papers/{paper_id}", response_model=Paper)
@@ -354,7 +357,7 @@ async def get_paper(paper_id: str):
                 if check.data and check.data[0].get('full_text'):
                     paper['full_text'] = check.data[0]['full_text']
                 else:
-                    print(f"Triggering ingestion for {paper_id}...")
+                    logger.info(f"Triggering ingestion for {paper_id}...")
                     new_full_text = await doc_processor.process_and_save(paper_id, paper['pdf_url'], supabase)
                     if new_full_text:
                         paper['full_text'] = new_full_text
@@ -363,7 +366,7 @@ async def get_paper(paper_id: str):
         elif full_text:
             chunk_check = supabase.table("paper_chunks").select("id", count="exact").eq("paper_id", paper_id).limit(1).execute()
             if chunk_check.count == 0:
-                print(f"[{paper_id}] Text exists but chunks missing. Triggering repair...")
+                logger.info(f"[{paper_id}] Text exists but chunks missing. Triggering repair...")
                 if paper_id not in ingestion_locks:
                     ingestion_locks[paper_id] = asyncio.Lock()
                 
@@ -371,11 +374,11 @@ async def get_paper(paper_id: str):
                     chunk_check_2 = supabase.table("paper_chunks").select("id", count="exact").eq("paper_id", paper_id).limit(1).execute()
                     if chunk_check_2.count == 0:
                         await doc_processor.create_and_save_chunks(paper_id, full_text, supabase)
-                        print(f"[{paper_id}] Repair complete.")
+                        logger.info(f"[{paper_id}] Repair complete.")
         
         return paper
     except Exception as e:
-        print(f"Error fetching paper {paper_id}: {e}")
+        logger.error(f"Error fetching paper {paper_id}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/papers/feedback")
@@ -394,7 +397,7 @@ async def submit_feedback(feedback: FeedbackRequest):
             
         return {"status": "success", "data": response.data}
     except Exception as e:
-        print(f"Error submitting feedback: {e}")
+        logger.error(f"Error submitting feedback: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/library", response_model=List[Paper])
@@ -410,7 +413,7 @@ async def get_library(user_id: str = Query(..., description="User ID")):
         response = supabase.table("papers").select("*").in_("id", paper_ids).execute()
         return response.data
     except Exception as e:
-        print(f"Error fetching library for user {user_id}: {e}")
+        logger.error(f"Error fetching library for user {user_id}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/chat/sessions", response_model=List[ChatSession])
@@ -419,7 +422,7 @@ async def get_chat_sessions(user_id: str = Query(..., description="User ID")):
         response = supabase.table("chat_sessions").select("*").eq("user_id", user_id).order("updated_at", desc=True).execute()
         return response.data
     except Exception as e:
-        print(f"Error fetching chat sessions: {e}")
+        logger.error(f"Error fetching chat sessions: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/chat/sessions/{session_id}/messages", response_model=List[ChatMessage])
@@ -428,7 +431,7 @@ async def get_chat_messages(session_id: str):
         response = supabase.table("chat_messages").select("*").eq("session_id", session_id).order("created_at", desc=False).execute()
         return response.data
     except Exception as e:
-        print(f"Error fetching chat messages: {e}")
+        logger.error(f"Error fetching chat messages: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.delete("/chat/sessions/{session_id}")
@@ -443,7 +446,7 @@ async def delete_chat_session(session_id: str, user_id: str = Query(..., descrip
              
         return {"status": "success", "deleted_id": session_id}
     except Exception as e:
-        print(f"Error deleting chat session: {e}")
+        logger.error(f"Error deleting chat session: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/chat")
@@ -549,7 +552,7 @@ async def chat_endpoint(request: ChatRequest):
                         "updated_at": "now()"
                     }).eq("id", session_id).execute()
                 except Exception as save_err:
-                    print(f"Error saving assistant message: {save_err}")
+                    logger.error(f"Error saving assistant message: {save_err}")
 
         return StreamingResponse(
             stream_and_save(),
@@ -558,7 +561,7 @@ async def chat_endpoint(request: ChatRequest):
         )
 
     except Exception as e:
-        print(f"Chat Error: {e}")
+        logger.error(f"Chat Error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":

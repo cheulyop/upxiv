@@ -6,6 +6,9 @@ from typing import List, Optional
 from supabase import Client
 from scraper import ArxivScraper
 from processor import DocumentProcessor
+from logger import get_logger
+
+logger = get_logger("BackfillEngine")
 
 class BackfillEngine:
     def __init__(self, supabase: Client, scraper: ArxivScraper, doc_processor: DocumentProcessor):
@@ -30,7 +33,7 @@ class BackfillEngine:
             return
         self.running = True
         self.task = asyncio.create_task(self.loop())
-        print("BackfillEngine started.")
+        logger.info("BackfillEngine started.")
 
     async def stop(self):
         self.running = False
@@ -40,7 +43,7 @@ class BackfillEngine:
                 await self.task
             except asyncio.CancelledError:
                 pass
-        print("BackfillEngine stopped.")
+        logger.info("BackfillEngine stopped.")
 
     async def get_initial_cursor(self) -> datetime.datetime:
         """
@@ -53,7 +56,7 @@ class BackfillEngine:
                 date_str = res.data[0]['value']
                 return datetime.datetime.fromisoformat(date_str)
         except Exception as e:
-            print(f"Backfill: Error checking system_status: {e}")
+            logger.error(f"Error checking system_status: {e}")
 
         # 2. Check oldest paper in DB
         try:
@@ -64,7 +67,7 @@ class BackfillEngine:
                 dt = datetime.datetime.fromisoformat(date_str.replace('Z', '+00:00'))
                 return dt
         except Exception as e:
-            print(f"Backfill: Error checking papers table: {e}")
+            logger.error(f"Error checking papers table: {e}")
 
         # 3. Fallback
         return datetime.datetime.now(datetime.timezone.utc)
@@ -73,13 +76,13 @@ class BackfillEngine:
         return dt.strftime("%Y%m%d%H%M")
 
     async def loop(self):
-        print("BackfillEngine: Initializing...")
+        logger.info("Initializing...")
         cursor = await self.get_initial_cursor()
         
         if cursor.tzinfo is None:
             cursor = cursor.replace(tzinfo=datetime.timezone.utc)
 
-        print(f"BackfillEngine: Starting cursor at {cursor}")
+        logger.info(f"Starting cursor at {cursor}")
 
         while self.running:
             try:
@@ -90,7 +93,7 @@ class BackfillEngine:
                 query_start = self.format_arxiv_date(start_date)
                 query_end = self.format_arxiv_date(end_date)
                 
-                print(f"Backfill: Processing window {start_date.date()} TO {end_date.date()}")
+                logger.info(f"Processing window {start_date.date()} TO {end_date.date()}")
                 
                 total_papers_in_window = 0
 
@@ -129,12 +132,12 @@ class BackfillEngine:
                                 
                                 self.supabase.table("papers").upsert(records).execute()
                                 total_papers_in_window += len(records)
-                                print(f"Backfill: Saved {len(records)} papers for {category}")
+                                logger.info(f"Saved {len(records)} papers for {category}")
                             except Exception as e:
-                                print(f"Backfill: DB Error: {e}")
+                                logger.error(f"DB Error: {e}")
                         
                     except Exception as e:
-                        print(f"Backfill: Error fetching {category}: {e}")
+                        logger.error(f"Error fetching {category}: {e}")
                     
                     # Rate limit sleep
                     await asyncio.sleep(self.sleep_seconds)
@@ -149,11 +152,11 @@ class BackfillEngine:
                         "value": cursor.isoformat()
                     }).execute()
                 except Exception as e:
-                    print(f"Backfill: Error saving cursor: {e}")
+                    logger.error(f"Error saving cursor: {e}")
 
-                print(f"Backfill: Window done. Total: {total_papers_in_window}. Sleeping {self.batch_sleep_seconds}s...")
+                logger.info(f"Window done. Total: {total_papers_in_window}. Sleeping {self.batch_sleep_seconds}s...")
                 await asyncio.sleep(self.batch_sleep_seconds)
 
             except Exception as e:
-                print(f"Backfill: Critical Loop Error: {e}")
+                logger.error(f"Critical Loop Error: {e}")
                 await asyncio.sleep(60) # Back off on error
