@@ -248,6 +248,11 @@ class DocumentProcessor:
             print(f"[{paper_id}] Parse failed.")
             return None
             
+        # Sanity Check: Reject suspiciously short text (likely HTML error page or placeholder)
+        if len(full_text) < 500:
+            print(f"[{paper_id}] Parsed text is suspiciously short ({len(full_text)} chars). Rejecting.")
+            return None
+
         # 3. Save Full Text
         try:
             supabase_client.table("papers").update({"full_text": full_text}).eq("id", paper_id).execute()

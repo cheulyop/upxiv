@@ -25,12 +25,18 @@ We faced two critical issues today:
 ### 3. Data Cleanup
 *   **Action:** Ran a cleanup script (`server/cleanup_bad_data.py`) to remove ~275 corrupted papers (HTML content) from the database. These papers were reset to `is_ingested=false` and will be retried automatically once the IP block lifts.
 
+### 4. Automated Sanity Checks
+*   **RPC:** Created `find_suspicious_papers` RPC (migration `20251201000001`) to efficiently scan for short/bad text server-side.
+*   **Scheduler:** Updated Scheduler to call this RPC daily and auto-reset any corrupted papers found.
+*   **Input Validation:** Added a check in `processor.py` to reject `< 500` char text immediately at ingestion time.
+
 ## Relevant Files
 *   `server/ingest_engine.py`: Rate limiting & worker reduction.
 *   `server/processor.py`: PDF validation & improved headers.
 *   `server/scheduler.py`: Integrated daily pruning.
 *   `server/prune.py`: Pruning logic.
 *   `server/prune.sql`: SQL for manual cleanup.
+*   `supabase/migrations/20251201000001_add_sanity_check.sql`: RPC for data integrity.
 
 ## Next Steps
 *   **Wait for IP Block Expiry:** The server is paused (or scheduler disabled) until ArXiv unblocks the IP (usually 1-24h).

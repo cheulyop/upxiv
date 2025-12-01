@@ -67,6 +67,37 @@ class Scheduler:
                 pass
         logger.info("Scheduler stopped.")
 
+    async def sanity_check_data(self):
+        """
+        Checks for papers that are marked 'ingested' but have suspiciously short full_text.
+        Resets them to pending.
+        """
+        logger.info("Running Daily Sanity Check on Data Integrity...")
+        try:
+            # Use RPC to efficiently find short papers without fetching full text
+            res = self.supabase.rpc("find_suspicious_papers", {"min_length": 500}).execute()
+            
+            bad_ids = [p['id'] for p in res.data] if res.data else []
+            
+            if bad_ids:
+                logger.warning(f"Sanity Check: Found {len(bad_ids)} suspicious papers. Resetting...")
+                
+                # 1. Delete Chunks
+                self.supabase.table("paper_chunks").delete().in_("paper_id", bad_ids).execute()
+                
+                # 2. Reset Status
+                self.supabase.table("papers").update({
+                    "is_ingested": False,
+                    "full_text": None
+                }).in_("id", bad_ids).execute()
+                
+                logger.info("Sanity Check: Cleanup complete.")
+            else:
+                logger.info("Sanity Check: No issues found.")
+                
+        except Exception as e:
+            logger.error(f"Sanity Check Error: {e}")
+
     async def loop(self):
         target_categories = [
             "cs.AI", "cs.LG", "cs.CL", "cs.CV", "cs.RO", 
@@ -83,6 +114,7 @@ class Scheduler:
                 if (now - self.last_prune_time).total_seconds() > 86400: # 24 hours
                     logger.info("Running Daily Pruning Task...")
                     await prune_old_chunks(days_retention=90)
+                    await self.sanity_check_data()
                     self.last_prune_time = now
 
                 for cat in target_categories:
