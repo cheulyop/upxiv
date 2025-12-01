@@ -60,7 +60,11 @@ class Scheduler:
         print("Scheduler stopped.")
 
     async def loop(self):
-        target_categories = ["cs.AI", "cs.LG", "cs.CL", "cs.CV", "cs.RO"]
+        target_categories = [
+            "cs.AI", "cs.LG", "cs.CL", "cs.CV", "cs.RO", 
+            "cs.MA", "cs.NE", "cs.IR", "stat.ML", 
+            "cs.HC", "cs.SE", "cs.CY"
+        ]
         
         while self.running:
             try:
