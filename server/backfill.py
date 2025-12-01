@@ -135,6 +135,7 @@ class BackfillEngine:
                                     "updated_at": paper["updated_at"].isoformat(),
                                     "pdf_url": paper["pdf_url"],
                                     "category": paper["category"],
+                                    "categories": paper.get("categories", [])
                                 })
                                 texts.append(f"{paper['title']}\n\n{paper['abstract']}")
 

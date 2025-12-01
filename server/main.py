@@ -128,6 +128,7 @@ async def trigger_ingestion_task(category: str, limit: int):
                 "updated_at": paper["updated_at"].isoformat(),
                 "pdf_url": paper["pdf_url"],
                 "category": paper["category"],
+                "categories": paper.get("categories", [])
             })
             texts.append(f"{paper['title']}\n\n{paper['abstract']}")
         
@@ -241,7 +242,13 @@ async def get_feed(
                  query_builder = supabase.table("papers").select("*").order("published_at", desc=True).range(offset, offset + limit - 1)
                  if category:
                     query_builder = query_builder.eq("category", category)
-                 return query_builder.execute().data
+                 papers = query_builder.execute().data
+                 # Sanitize categories
+                 if papers:
+                     for p in papers:
+                         if p.get('categories') is None:
+                             p['categories'] = [p['category']] if p.get('category') else []
+                 return papers
              
              # 2. Get embeddings for recent likes (limit to last 50 to keep it fast)
              recent_liked_ids = liked_ids[-50:] 
@@ -262,7 +269,13 @@ async def get_feed(
              
              if not embeddings:
                   # Should not happen if likes exist, but safety check
-                  return supabase.table("papers").select("*").order("published_at", desc=True).limit(limit).execute().data
+                  papers = supabase.table("papers").select("*").order("published_at", desc=True).limit(limit).execute().data
+                  # Sanitize categories
+                  if papers:
+                      for p in papers:
+                          if p.get('categories') is None:
+                              p['categories'] = [p['category']] if p.get('category') else []
+                  return papers
 
              # 3. Calculate Average Profile
              # Ensure we have a matrix of floats
@@ -328,6 +341,12 @@ async def get_feed(
             response = query_builder.execute()
             papers = response.data
 
+        # Sanitize categories
+        if papers:
+            for p in papers:
+                if p.get('categories') is None:
+                    p['categories'] = [p['category']] if p.get('category') else []
+
         return papers
         
     except Exception as e:
@@ -342,6 +361,10 @@ async def get_paper(paper_id: str):
             raise HTTPException(status_code=404, detail="Paper not found")
             
         paper = response.data[0]
+        
+        # Sanitize categories
+        if paper.get('categories') is None:
+             paper['categories'] = [paper['category']] if paper.get('category') else []
         
         # Lazy Ingestion Check
         full_text = paper.get('full_text')
@@ -419,7 +442,15 @@ async def get_library(user_id: str = Query(..., description="User ID")):
         paper_ids = [item['paper_id'] for item in interactions.data]
         
         response = supabase.table("papers").select("*").in_("id", paper_ids).execute()
-        return response.data
+        
+        # Sanitize categories
+        papers = response.data
+        if papers:
+             for p in papers:
+                 if p.get('categories') is None:
+                     p['categories'] = [p['category']] if p.get('category') else []
+                     
+        return papers
     except Exception as e:
         logger.error(f"Error fetching library for user {user_id}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
