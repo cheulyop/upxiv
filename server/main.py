@@ -384,19 +384,27 @@ async def get_paper(paper_id: str):
                     # Add to queue with Priority 0 (Highest)
                     await ingestion_engine.add_job(paper, priority=0)
                     
-                    # Wait for completion (Poll DB)
+                    # Poll for completion (Poll DB)
                     # Poll every 1s for up to 45s
                     for _ in range(45):
                         await asyncio.sleep(1)
                         check = supabase.table("papers").select("full_text").eq("id", paper_id).execute()
                         if check.data and check.data[0].get('full_text'):
                             paper['full_text'] = check.data[0]['full_text']
+                            paper['is_ingested'] = True
                             break
 
         # Case 2: Text exists but chunks might be missing (Repair)
         elif full_text:
             chunk_check = supabase.table("paper_chunks").select("id", count="exact").eq("paper_id", paper_id).limit(1).execute()
-            if chunk_check.count == 0:
+            
+            # Auto-heal: If text and chunks exist but is_ingested is False, fix it.
+            if chunk_check.count > 0 and not paper.get('is_ingested'):
+                logger.info(f"[{paper_id}] Found inconsistent state (Text+Chunks but is_ingested=False). Auto-healing...")
+                supabase.table("papers").update({"is_ingested": True}).eq("id", paper_id).execute()
+                paper['is_ingested'] = True
+            
+            elif chunk_check.count == 0:
                 logger.info(f"[{paper_id}] Text exists but chunks missing. Triggering repair...")
                 if paper_id not in ingestion_locks:
                     ingestion_locks[paper_id] = asyncio.Lock()

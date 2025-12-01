@@ -14,6 +14,7 @@ Resolved critical backend validation errors, ingestion blockers (ArXiv soft bloc
 
 ## History Summary
 
+- **2025-12-01**: [Data Consistency Fix](../history/SUMMARY-2025-12-01-data-consistency-fix.md) — Implemented auto-healing for "zombie" papers (ingested but flag missing) in both API and Scheduler.
 - **2025-12-01**: [Backfill Logic Refinement](../history/SUMMARY-2025-12-01-backfill-logic-refinement.md) — Improved backfill throttling to be fine-grained (preventing queue overflows) and reverted to strict 90-day retention to maximize data depth.
 - **2025-12-01**: [Data Lifecycle Optimization](../history/SUMMARY-2025-12-01-data-lifecycle-optimization.md) — Implemented "Smart Backfill" with retention cutoff and increased pruning frequency to hourly to prevent database bloat.
 - **2025-12-01**: [Robust Ingestion & Recovery (Burst Mode)](../history/SUMMARY-2025-12-01-ingestion-fixes-async-api.md) — Fixed ArXiv blocking issues using burst-mode rate limiting on `export.arxiv.org` and resolved Upstage page limits by migrating to the Async API.

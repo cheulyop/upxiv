@@ -30,9 +30,39 @@ class Scheduler:
         
         # Recover any pending/stuck papers from DB (e.g. from previous crash/restart)
         await self.recover_pending_jobs()
+        # Heal inconsistent states
+        await self.heal_inconsistent_ingestion()
         
         self.task = asyncio.create_task(self.loop())
         logger.info("Scheduler started.")
+
+    async def heal_inconsistent_ingestion(self):
+        """
+        Scans for papers that have full_text (and chunks) but is_ingested=False.
+        """
+        logger.info("Scanning for inconsistent ingestion states...")
+        try:
+            # Fetch candidates: have text but marked as not ingested
+            res = self.supabase.table("papers").select("id").not_.is_("full_text", "null").eq("is_ingested", False).limit(100).execute()
+            papers = res.data
+            
+            if not papers:
+                logger.info("No inconsistent papers found.")
+                return
+
+            healed_count = 0
+            for p in papers:
+                # Check for chunks
+                chunk_res = self.supabase.table("paper_chunks").select("id", count="exact").eq("paper_id", p['id']).limit(1).execute()
+                if chunk_res.count > 0:
+                    self.supabase.table("papers").update({"is_ingested": True}).eq("id", p['id']).execute()
+                    healed_count += 1
+            
+            if healed_count > 0:
+                logger.info(f"Healed {healed_count} papers (fixed is_ingested=True).")
+                
+        except Exception as e:
+            logger.error(f"Error in healing task: {e}")
 
     async def recover_pending_jobs(self):
         """
