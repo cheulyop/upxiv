@@ -35,8 +35,8 @@ llm_service = LLMService()
 doc_processor = DocumentProcessor()
 scraper = ArxivScraper()
 
-# Initialize Ingestion Engine (Concurrency = 3 to be safe with rate limits)
-ingestion_engine = IngestionEngine(supabase, doc_processor, concurrency_limit=3)
+# Initialize IngestionEngine (Dual Semaphore: 3 for Download, 20 for Process)
+ingestion_engine = IngestionEngine(supabase, doc_processor, download_limit=3, process_limit=20, worker_count=25)
 
 # Initialize Scheduler
 scheduler = Scheduler(supabase, ingestion_engine, scraper, doc_processor)
@@ -357,10 +357,18 @@ async def get_paper(paper_id: str):
                 if check.data and check.data[0].get('full_text'):
                     paper['full_text'] = check.data[0]['full_text']
                 else:
-                    logger.info(f"Triggering ingestion for {paper_id}...")
-                    new_full_text = await doc_processor.process_and_save(paper_id, paper['pdf_url'], supabase)
-                    if new_full_text:
-                        paper['full_text'] = new_full_text
+                    logger.info(f"Triggering HIGH PRIORITY ingestion for {paper_id}...")
+                    # Add to queue with Priority 0 (Highest)
+                    await ingestion_engine.add_job(paper, priority=0)
+                    
+                    # Wait for completion (Poll DB)
+                    # Poll every 1s for up to 45s
+                    for _ in range(45):
+                        await asyncio.sleep(1)
+                        check = supabase.table("papers").select("full_text").eq("id", paper_id).execute()
+                        if check.data and check.data[0].get('full_text'):
+                            paper['full_text'] = check.data[0]['full_text']
+                            break
 
         # Case 2: Text exists but chunks might be missing (Repair)
         elif full_text:
