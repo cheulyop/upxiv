@@ -90,22 +90,15 @@ class BackfillEngine:
 
         while self.running:
             try:
-                # 0. Throttling Check
-                qsize = self.ingestion_engine.queue.qsize()
-                if qsize >= self.max_queue_size:
-                    logger.info(f"Ingestion queue full ({qsize} >= {self.max_queue_size}). Backfill pausing for 30s...")
-                    await asyncio.sleep(30)
-                    continue
-
                 # Define Window
                 end_date = cursor
                 start_date = cursor - datetime.timedelta(days=self.window_days)
                 
                 # Check Retention Limit
                 cutoff_date = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=self.retention_days)
+                
                 if start_date < cutoff_date:
                     logger.info(f"Backfill reached retention limit ({self.retention_days} days). Stopping backfill task.")
-                    # Optionally reset system status or just stop
                     self.running = False
                     break
 
@@ -119,10 +112,11 @@ class BackfillEngine:
                 for category in self.target_categories:
                     if not self.running: break
                     
-                    # Double check throttling inside the loop
-                    if self.ingestion_engine.queue.qsize() >= self.max_queue_size:
-                         logger.info("Queue filled up mid-window. Pausing...")
-                         await asyncio.sleep(10)
+                    # 0. Throttling Check (Inside loop to strictly enforce limit)
+                    while self.ingestion_engine.queue.qsize() >= self.max_queue_size:
+                        if not self.running: break
+                        logger.info(f"Queue full ({self.ingestion_engine.queue.qsize()} >= {self.max_queue_size}). Backfill pausing for 10s...")
+                        await asyncio.sleep(10)
 
                     query = f"cat:{category} AND submittedDate:[{query_start} TO {query_end}]"
                     
