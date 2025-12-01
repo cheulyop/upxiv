@@ -1,4 +1,5 @@
 import os
+import re
 import aiohttp
 import asyncio
 from typing import List, Dict, Optional
@@ -24,30 +25,51 @@ class DocumentProcessor:
         self.parse_url = "https://api.upstage.ai/v1/document-ai/document-parse"
 
     async def download_pdf(self, url: str) -> Optional[bytes]:
-        """Downloads PDF content asynchronously."""
-        # Fix ArXiv URL if needed
+        """Downloads PDF content asynchronously. Tries multiple URL formats to avoid 404s."""
+        
+        # 1. Clean Base URL
         if "arxiv.org/abs/" in url:
             url = url.replace("arxiv.org/abs/", "arxiv.org/pdf/")
         
-        # Ensure it ends with .pdf for direct access (avoids some redirects)
-        if "arxiv.org/pdf/" in url and not url.endswith(".pdf"):
-            url += ".pdf"
+        # Strip existing .pdf to normalize
+        if url.endswith(".pdf"):
+            url = url[:-4]
             
+        # 2. Identify Version Suffix (e.g., v1, v2)
+        version_match = re.search(r'v\d+$', url)
+        url_no_version = url[:version_match.start()] if version_match else url
+        
+        # 3. Define Strategy (Preferred -> Fallback)
+        urls_to_try = [
+            url + ".pdf",               # Standard: Specific version with extension
+            url_no_version + ".pdf",    # Fallback: Latest version with extension
+            url,                        # Fallback: No extension (rely on redirect)
+        ]
+        
         headers = {
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         }
             
         async with aiohttp.ClientSession(headers=headers) as session:
-            try:
-                async with session.get(url) as response:
-                    if response.status == 200:
-                        return await response.read()
-                    else:
-                        print(f"Failed to download PDF {url}: Status {response.status}")
-                        return None
-            except Exception as e:
-                print(f"Error downloading PDF {url}: {e}")
-                return None
+            for target_url in urls_to_try:
+                try:
+                    async with session.get(target_url) as response:
+                        if response.status == 200:
+                            return await response.read()
+                        elif response.status in [404, 403]:
+                            # Log warning but continue to next fallback
+                            # print(f"Warning: {target_url} returned {response.status}. Trying fallback...")
+                            continue
+                        else:
+                            print(f"Failed to download PDF {target_url}: Status {response.status}")
+                            if response.status == 429: # Rate limit, stop immediately
+                                return None
+                except Exception as e:
+                    print(f"Error downloading PDF {target_url}: {e}")
+                    continue
+        
+        print(f"All download attempts failed for {url}")
+        return None
 
     async def parse_with_upstage(self, file_content: bytes, filename: str = "paper.pdf") -> str:
         """
