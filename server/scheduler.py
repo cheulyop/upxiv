@@ -174,15 +174,18 @@ class Scheduler:
                     # Short pause between categories to be nice to ArXiv/Upstage
                     await asyncio.sleep(5) 
 
-                # Update system status
+                # Update system status (Fire and forget)
                 try:
                     def update_status():
-                        self.supabase.table("system_status").upsert({"key": "last_arxiv_check", "value": datetime.datetime.now(datetime.timezone.utc).isoformat()}).execute()
-                    
+                        try:
+                            self.supabase.table("system_status").upsert({"key": "last_arxiv_check", "value": datetime.datetime.now(datetime.timezone.utc).isoformat()}).execute()
+                        except Exception as e:
+                            logger.error(f"Status update failed: {e}")
+
                     loop = asyncio.get_event_loop()
-                    await loop.run_in_executor(None, update_status)
+                    loop.run_in_executor(None, update_status)
                 except Exception as e:
-                    logger.error(f"Failed to update system status: {e}")
+                    logger.error(f"Failed to trigger system status update: {e}")
                 
                 # Periodic Recovery (Every 30 mins)
                 now = datetime.datetime.now()

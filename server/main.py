@@ -216,22 +216,55 @@ async def get_feed(
 ):
     try:
         if q:
-            # Hybrid Search (Vector + FTS)
+            # 1. ID Prefix Match (Highest Priority)
+            # Try to find papers where ID starts with query
+            id_matches = []
+            try:
+                # Basic check to see if q could be an ID part (digits, dot, slash)
+                if any(c.isdigit() for c in q):
+                    id_res = supabase.table("papers").select("*").ilike("id", f"{q}%").limit(5).execute()
+                    id_matches = id_res.data or []
+            except Exception as e:
+                logger.warning(f"ID search failed: {e}")
+
+            # 2. Hybrid Search (Vector + FTS)
             logger.info(f"Generating embedding for query: {q}")
             query_embedding = await embedding_service.generate_embedding(q, model="solar-embedding-1-large-query")
             
-            response = supabase.rpc(
-                "match_papers",
-                {
-                    "query_embedding": query_embedding,
-                    "query_text": q,
-                    "match_threshold": 0.25,
-                    "match_count": limit,
-                    "rrf_k": 60
-                }
-            ).execute()
+            def run_search():
+                return supabase.rpc(
+                    "match_papers",
+                    {
+                        "query_embedding": query_embedding,
+                        "query_text": q,
+                        "match_threshold": 0.25,
+                        "match_count": limit,
+                        "rrf_k": 60
+                    }
+                ).execute()
+
+            loop = asyncio.get_event_loop()
+            response = await loop.run_in_executor(None, run_search)
             
-            papers = response.data
+            semantic_matches = response.data or []
+
+            # 3. Merge Results (ID Matches First)
+            seen_ids = set()
+            papers = []
+            
+            for p in id_matches:
+                if p['id'] not in seen_ids:
+                    papers.append(p)
+                    seen_ids.add(p['id'])
+            
+            for p in semantic_matches:
+                if p['id'] not in seen_ids:
+                    papers.append(p)
+                    seen_ids.add(p['id'])
+            
+            # Respect limit
+            papers = papers[:limit]
+            
         elif mode == "for_you" and user_id:
              # 1. Get likes
              interactions = supabase.table("interactions").select("paper_id").eq("user_id", user_id).eq("liked", True).execute()
@@ -299,16 +332,20 @@ async def get_feed(
              if offset >= MAX_RECOMMENDATIONS:
                  return []
              
-             response = supabase.rpc(
-                "match_papers",
-                {
-                    "query_embedding": avg_embedding,
-                    "query_text": None, # Pure vector search
-                    "match_threshold": 0.20, # Lower threshold for discovery
-                    "match_count": total_needed, 
-                    "rrf_k": 60
-                }
-            ).execute()
+             def run_recommendation_search():
+                 return supabase.rpc(
+                    "match_papers",
+                    {
+                        "query_embedding": avg_embedding,
+                        "query_text": None, # Pure vector search
+                        "match_threshold": 0.20, # Lower threshold for discovery
+                        "match_count": total_needed, 
+                        "rrf_k": 60
+                    }
+                ).execute()
+
+             loop = asyncio.get_event_loop()
+             response = await loop.run_in_executor(None, run_recommendation_search)
             
              candidates = response.data
              
@@ -520,14 +557,18 @@ async def chat_endpoint(request: ChatRequest):
             seen_paper_ids = set()
             
             # A. Full Text Search
-            chunk_res = supabase.rpc(
-                "match_paper_chunks",
-                {
-                    "query_embedding": query_embedding,
-                    "match_threshold": 0.35,
-                    "match_count": 5
-                }
-            ).execute()
+            def run_chunk_search():
+                return supabase.rpc(
+                    "match_paper_chunks",
+                    {
+                        "query_embedding": query_embedding,
+                        "match_threshold": 0.35,
+                        "match_count": 5
+                    }
+                ).execute()
+            
+            loop = asyncio.get_event_loop()
+            chunk_res = await loop.run_in_executor(None, run_chunk_search)
             
             if chunk_res.data:
                 for c in chunk_res.data:
@@ -537,16 +578,19 @@ async def chat_endpoint(request: ChatRequest):
                     seen_paper_ids.add(c['paper_id'])
 
             # B. Abstract Search
-            abstract_res = supabase.rpc(
-                "match_papers",
-                {
-                    "query_embedding": query_embedding,
-                    "query_text": last_msg,
-                    "match_threshold": 0.25,
-                    "match_count": 8,
-                    "rrf_k": 60
-                }
-            ).execute()
+            def run_abstract_search():
+                return supabase.rpc(
+                    "match_papers",
+                    {
+                        "query_embedding": query_embedding,
+                        "query_text": last_msg,
+                        "match_threshold": 0.25,
+                        "match_count": 8,
+                        "rrf_k": 60
+                    }
+                ).execute()
+                
+            abstract_res = await loop.run_in_executor(None, run_abstract_search)
             
             if abstract_res.data:
                 for p in abstract_res.data:
