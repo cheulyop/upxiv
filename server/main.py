@@ -35,8 +35,8 @@ llm_service = LLMService()
 doc_processor = DocumentProcessor()
 scraper = ArxivScraper()
 
-# Initialize IngestionEngine (Dual Semaphore: 3 for Download, 20 for Process)
-ingestion_engine = IngestionEngine(supabase, doc_processor, download_limit=4, process_limit=20, worker_count=25)
+# Initialize IngestionEngine (Dual Semaphore: 3 for Download, 5 for Process)
+ingestion_engine = IngestionEngine(supabase, doc_processor, download_limit=3, process_limit=5, worker_count=5)
 
 # Initialize Scheduler
 scheduler = Scheduler(supabase, ingestion_engine, scraper, doc_processor)
@@ -218,7 +218,7 @@ async def get_feed(
         if q:
             # Hybrid Search (Vector + FTS)
             logger.info(f"Generating embedding for query: {q}")
-            query_embedding = embedding_service.generate_embedding(q, model="solar-embedding-1-large-query")
+            query_embedding = await embedding_service.generate_embedding(q, model="solar-embedding-1-large-query")
             
             response = supabase.rpc(
                 "match_papers",
@@ -368,6 +368,7 @@ async def get_paper(paper_id: str):
         
         # Lazy Ingestion Check
         full_text = paper.get('full_text')
+        logger.info(f"[{paper_id}] Get Paper. FullText: {bool(full_text)}, Ingested: {paper.get('is_ingested')}")
         
         # Case 1: No text at all -> Full Ingestion
         if not full_text and paper.get('pdf_url'):
@@ -513,7 +514,7 @@ async def chat_endpoint(request: ChatRequest):
         # 2. Global Mode RAG
         if request.mode == "global" and request.messages:
             last_msg = request.messages[-1]['content']
-            query_embedding = embedding_service.generate_embedding(last_msg, model="solar-embedding-1-large-query")
+            query_embedding = await embedding_service.generate_embedding(last_msg, model="solar-embedding-1-large-query")
             
             rag_context_parts = []
             seen_paper_ids = set()
