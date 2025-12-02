@@ -1,7 +1,7 @@
 # Project Progress
 
-**Current Status**: **High Responsiveness**
-Refactored server architecture to be fully non-blocking. Long-running tasks (backfilling, pruning, ingestion) now run in background threads/processes, ensuring the API remains instantly responsive to client requests. Resolved `ERR_CONNECTION_TIMED_OUT` issues on client startup.
+**Current Status**: **Optimized & Scalable**
+Resolved critical database timeouts by implementing Binary Quantization (BQ) vector indices for Upstage Solar embeddings (4096 dims). Search performance is now sub-second on >200k chunks. Server architecture is fully non-blocking with improved ID search and graceful shutdown.
 
 **Next Steps**:
 1.  **Deployment Config**: Finalize `vercel.json` (or `netlify.toml`) and server deployment settings.
@@ -14,6 +14,7 @@ Refactored server architecture to be fully non-blocking. Long-running tasks (bac
 
 ## History Summary
 
+- **2025-12-02**: [Vector Index Optimization](../history/SUMMARY-2025-12-02-vector-optimization.md) — Implemented Binary Quantization indices (`bit(4096)`) and Re-Ranking search to solve SQL timeouts on large embedding datasets.
 - **2025-12-02**: [Async DB Refactor](../history/SUMMARY-2025-12-02-async-db-refactor.md) — Offloaded blocking Supabase DB calls to thread pool executor and converted EmbeddingService to AsyncOpenAI to fix server hangs.
 - **2025-12-01**: [Scraper Robustness](../history/SUMMARY-2025-12-01-scraper-robustness.md) — Configured `arxiv.Client` with rate limiting and retries to handle 503 errors and ensure stable metadata fetching.
 - **2025-12-01**: [Data Consistency Fix](../history/SUMMARY-2025-12-01-data-consistency-fix.md) — Implemented auto-healing for "zombie" papers (ingested but flag missing) in both API and Scheduler.
