@@ -1,7 +1,10 @@
 # Project Progress
 
-**Current Status**: **High Responsiveness & Scalability**
-Achieved instant API responsiveness by fully offloading all blocking Supabase DB calls to background threads. Resolved "3-minute startup lag" and `statement timeout` errors. Implemented Binary Quantization indices for fast 4096-dim vector search.
+**Current Status**: **High Responsiveness, Scalability & Robustness**
+Achieved stable ingestion and reading experience.
+1.  **Ingestion Reliability**: Mitigated ArXiv rate limits (403 Forbidden) by enforcing strict 1 req/3s throttling.
+2.  **Reading Experience**: Implemented Full-Text Markdown reader as the primary view, serving cached content from DB instead of relying on external PDFs.
+3.  **Data Integrity**: Fixed schema mismatches (`numeric` vs `float`) and added manual ingestion tools for data recovery.
 
 **Next Steps**:
 1.  **Deployment Config**: Finalize `vercel.json` (or `netlify.toml`) and server deployment settings.
@@ -14,6 +17,7 @@ Achieved instant API responsiveness by fully offloading all blocking Supabase DB
 
 ## History Summary
 
+- **2025-12-02**: [Manual Ingestion & UI Fixes](../history/SUMMARY-2025-12-02-manual-ingest-and-ui-fixes.md) — Performed manual data recovery, fixed DB type mismatch, adjusted ArXiv rate limits (1 req/3s), and added Full-Text Markdown reader to Client.
 - **2025-12-02**: [Startup Hang & Resource Exhaustion Fix](../history/SUMMARY-2025-12-02-fix-startup-hang.md) — Resolved critical database timeout on startup by adding indices, implementing async checks, and staggering service initialization.
 - **2025-12-02**: [Async DB Refactor](../history/SUMMARY-2025-12-02-async-db-refactor.md) — Fully refactored API to be non-blocking using `run_in_executor` for all DB calls, added Uvicorn timestamp logging.
 - **2025-12-02**: [Vector Index Optimization](../history/SUMMARY-2025-12-02-vector-optimization.md) — Implemented Binary Quantization indices (`bit(4096)`) and Re-Ranking search to solve SQL timeouts on large embedding datasets.

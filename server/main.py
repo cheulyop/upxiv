@@ -530,6 +530,8 @@ async def get_chat_messages(session_id: str):
         logger.error(f"Error fetching chat messages: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+import aiohttp
+
 @app.delete("/chat/sessions/{session_id}")
 async def delete_chat_session(session_id: str, user_id: str = Query(..., description="User ID for verification")):
     try:
@@ -544,6 +546,37 @@ async def delete_chat_session(session_id: str, user_id: str = Query(..., descrip
     except Exception as e:
         logger.error(f"Error deleting chat session: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/papers/{paper_id}/pdf")
+async def proxy_pdf(paper_id: str):
+    try:
+        # 1. Get PDF URL
+        res = await db_execute(supabase.table("papers").select("pdf_url").eq("id", paper_id))
+        if not res.data or not res.data[0].get('pdf_url'):
+            raise HTTPException(status_code=404, detail="Paper or PDF URL not found")
+        
+        target_url = res.data[0]['pdf_url']
+        
+        # 2. Stream from ArXiv
+        # We use a custom user agent to be polite
+        async def stream_pdf():
+            # Enforce global rate limit (shared with ingestion engine)
+            await ingestion_engine.enforce_rate_limit()
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.get(target_url, headers={"User-Agent": "ArXiv-Recommender/1.0"}) as resp:
+                    if resp.status != 200:
+                        raise HTTPException(status_code=resp.status, detail="Failed to fetch PDF from source")
+                    async for chunk in resp.content.iter_chunked(1024):
+                        yield chunk
+
+        return StreamingResponse(stream_pdf(), media_type="application/pdf")
+
+    except HTTPException as he:
+        raise he
+    except Exception as e:
+        logger.error(f"Error proxying PDF for {paper_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error proxying PDF")
 
 @app.post("/chat")
 async def chat_endpoint(request: ChatRequest):

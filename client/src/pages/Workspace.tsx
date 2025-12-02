@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, MessageSquare, Globe, Send, History, Plus, X } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Globe, Send, History, Plus, X, FileText, ExternalLink } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -24,6 +24,7 @@ export default function Workspace() {
     
     const [paper, setPaper] = useState<Paper | null>(null);
     const [loading, setLoading] = useState(true);
+    const [viewMode, setViewMode] = useState<'markdown' | 'pdf'>('pdf');
     const [chatMode, setChatMode] = useState<'paper' | 'global'>('paper');
     
     // Chat State
@@ -83,6 +84,9 @@ export default function Workspace() {
             if (!res.ok) throw new Error('Failed to fetch paper');
             const data = await res.json();
             setPaper(data);
+            if (data.full_text) {
+                setViewMode('markdown');
+            }
         } catch (error) {
             console.error(error);
         } finally {
@@ -221,35 +225,115 @@ export default function Workspace() {
     );
     if (!paper) return <div className="flex h-screen items-center justify-center">Paper not found</div>;
 
-    const pdfUrl = paper.pdf_url;
+    const pdfProxyUrl = `http://localhost:8000/papers/${paper.id}/pdf`;
+    const arxivHtmlUrl = `https://arxiv.org/html/${paper.id}`;
 
     return (
         <div className="flex h-screen overflow-hidden bg-background">
-            {/* Left Pane: PDF Viewer (60%) */}
+            {/* Left Pane: PDF/Article Viewer (60%) */}
             <div className="w-[60%] flex flex-col border-r border-border h-full relative">
                 {/* Header */}
-                <div className="h-14 border-b border-border flex items-center px-4 bg-card/50 backdrop-blur-sm absolute top-0 left-0 right-0 z-10">
-                    <Link to="/" className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-sm font-medium transition-colors">
-                        <ArrowLeft className="w-4 h-4" />
-                        Back to Feed
-                    </Link>
-                    <div className="ml-4 truncate font-medium text-sm text-foreground/80" title={paper.title}>
-                        {paper.title}
+                <div className="h-14 border-b border-border flex items-center justify-between px-4 bg-card/50 backdrop-blur-sm absolute top-0 left-0 right-0 z-10">
+                    <div className="flex items-center gap-4 min-w-0 flex-1">
+                        <Link to="/" className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-sm font-medium transition-colors shrink-0">
+                            <ArrowLeft className="w-4 h-4" />
+                        </Link>
+                        <div className="truncate font-medium text-sm text-foreground/80" title={paper.title}>
+                            {paper.title}
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0 ml-4">
+                        {/* View Mode Toggle */}
+                        <div className="flex items-center bg-muted/50 rounded-lg p-1">
+                            <button 
+                                onClick={() => setViewMode('markdown')}
+                                disabled={!paper.full_text}
+                                className={`flex items-center px-2 py-1 rounded-md text-xs font-medium transition-all ${
+                                    viewMode === 'markdown' 
+                                        ? 'bg-background shadow-sm text-foreground' 
+                                        : 'text-muted-foreground hover:text-foreground disabled:opacity-50'
+                                }`}
+                                title={!paper.full_text ? "Full text not available yet" : "Read Markdown"}
+                            >
+                                Markdown
+                            </button>
+                            <button 
+                                onClick={() => setViewMode('pdf')}
+                                className={`flex items-center px-2 py-1 rounded-md text-xs font-medium transition-all ${
+                                    viewMode === 'pdf' 
+                                        ? 'bg-background shadow-sm text-foreground' 
+                                        : 'text-muted-foreground hover:text-foreground'
+                                }`}
+                                title="View PDF"
+                            >
+                                PDF
+                            </button>
+                            <a 
+                                href={arxivHtmlUrl}
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="flex items-center px-2 py-1 rounded-md text-xs font-medium transition-all text-muted-foreground hover:text-foreground hover:bg-background/50"
+                                title="Open ArXiv HTML (New Tab)"
+                            >
+                                HTML
+                            </a>
+                        </div>
                     </div>
                 </div>
 
-                {/* PDF Frame */}
-                <div className="flex-1 bg-gray-100 pt-14 h-full">
-                    {pdfUrl ? (
-                        <iframe 
-                            src={pdfUrl} 
-                            className="w-full h-full border-none" 
-                            title="PDF Viewer"
-                        />
-                    ) : (
-                        <div className="flex items-center justify-center h-full text-muted-foreground">
-                            PDF URL not available
+                {/* Content Area (PDF or Full Text) */}
+                <div className="flex-1 bg-background pt-14 h-full overflow-y-auto">
+                    {viewMode === 'markdown' && paper.full_text ? (
+                        <div className="max-w-4xl mx-auto p-8">
+                            <article className="prose prose-slate max-w-none dark:prose-invert headings:scroll-mt-20">
+                                <ReactMarkdown
+                                    remarkPlugins={[remarkGfm, remarkMath]}
+                                    rehypePlugins={[rehypeKatex]}
+                                    components={{
+                                        code: ({node, inline, className, children, ...props}: any) => {
+                                            return !inline ? (
+                                                <pre className="bg-muted p-4 rounded-lg overflow-x-auto my-4 text-sm">
+                                                    <code className={className} {...props}>
+                                                        {children}
+                                                    </code>
+                                                </pre>
+                                            ) : (
+                                                <code className="bg-muted px-1.5 py-0.5 rounded text-sm font-mono" {...props}>
+                                                    {children}
+                                                </code>
+                                            );
+                                        },
+                                        img: ({node, ...props}) => (
+                                            // eslint-disable-next-line @next/next/no-img-element
+                                            <img {...props} className="rounded-lg border border-border mx-auto my-4" />
+                                        ),
+                                        // Handle math block styling
+                                        div: ({node, className, children, ...props}) => {
+                                            if (className?.includes('math-display')) {
+                                                return <div className="overflow-x-auto my-4 py-2 flex justify-center" {...props}>{children}</div>;
+                                            }
+                                            return <div className={className} {...props}>{children}</div>;
+                                        }
+                                    }}
+                                >
+                                    {paper.full_text}
+                                </ReactMarkdown>
+                            </article>
                         </div>
+                    ) : (
+                        // PDF View
+                        paper.pdf_url ? (
+                            <iframe 
+                                src={pdfProxyUrl} 
+                                className="w-full h-full border-none" 
+                                title="PDF Viewer"
+                            />
+                        ) : (
+                            <div className="flex items-center justify-center h-full text-muted-foreground">
+                                Content not available
+                            </div>
+                        )
                     )}
                 </div>
             </div>
