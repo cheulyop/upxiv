@@ -29,16 +29,17 @@ class Scheduler:
         self.running = True
         
         # Recover any pending/stuck papers from DB (e.g. from previous crash/restart)
-        await self.recover_pending_jobs()
+        # Run these in background to avoid blocking startup
+        asyncio.create_task(self.recover_pending_jobs())
         # Heal inconsistent states
-        await self.heal_inconsistent_ingestion()
+        asyncio.create_task(self.heal_inconsistent_ingestion())
         
         self.task = asyncio.create_task(self.loop())
         logger.info("Scheduler started.")
 
-    async def heal_inconsistent_ingestion(self):
+    def _heal_inconsistent_ingestion_sync(self):
         """
-        Scans for papers that have full_text (and chunks) but is_ingested=False.
+        Synchronous implementation of healing task to be run in a thread.
         """
         logger.info("Scanning for inconsistent ingestion states...")
         try:
@@ -64,15 +65,27 @@ class Scheduler:
         except Exception as e:
             logger.error(f"Error in healing task: {e}")
 
+    async def heal_inconsistent_ingestion(self):
+        """
+        Async wrapper for healing task.
+        """
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self._heal_inconsistent_ingestion_sync)
+
     async def recover_pending_jobs(self):
         """
         Refills the queue with papers that are in DB but not yet ingested.
         """
         logger.info("Checking for pending/stuck jobs...")
         try:
+            loop = asyncio.get_event_loop()
             # Fetch papers where is_ingested is false (or null)
             # Limit to 50 to prevent flooding on startup
-            res = self.supabase.table("papers").select("id, pdf_url, title").is_("is_ingested", "false").order("published_at", desc=True).limit(50).execute()
+            # Run blocking fetch in executor
+            def fetch_pending():
+                return self.supabase.table("papers").select("id, pdf_url, title").is_("is_ingested", "false").order("published_at", desc=True).limit(50).execute()
+
+            res = await loop.run_in_executor(None, fetch_pending)
             
             papers = res.data
             if not papers:
@@ -97,10 +110,9 @@ class Scheduler:
                 pass
         logger.info("Scheduler stopped.")
 
-    async def sanity_check_data(self):
+    def _sanity_check_data_sync(self):
         """
-        Checks for papers that are marked 'ingested' but have suspiciously short full_text.
-        Resets them to pending.
+        Synchronous implementation of sanity check.
         """
         logger.info("Running Daily Sanity Check on Data Integrity...")
         try:
@@ -127,6 +139,14 @@ class Scheduler:
                 
         except Exception as e:
             logger.error(f"Sanity Check Error: {e}")
+
+    async def sanity_check_data(self):
+        """
+        Checks for papers that are marked 'ingested' but have suspiciously short full_text.
+        Resets them to pending.
+        """
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self._sanity_check_data_sync)
 
     async def loop(self):
         target_categories = [
@@ -156,7 +176,11 @@ class Scheduler:
 
                 # Update system status
                 try:
-                    self.supabase.table("system_status").upsert({"key": "last_arxiv_check", "value": datetime.datetime.now(datetime.timezone.utc).isoformat()}).execute()
+                    def update_status():
+                        self.supabase.table("system_status").upsert({"key": "last_arxiv_check", "value": datetime.datetime.now(datetime.timezone.utc).isoformat()}).execute()
+                    
+                    loop = asyncio.get_event_loop()
+                    await loop.run_in_executor(None, update_status)
                 except Exception as e:
                     logger.error(f"Failed to update system status: {e}")
                 
@@ -179,6 +203,7 @@ class Scheduler:
         """
         try:
             loop = asyncio.get_event_loop()
+            # Fetch papers (Scraper is sync but run in executor)
             papers = await loop.run_in_executor(None, lambda: self.scraper.fetch_papers(f"cat:{category}", max_results=limit))
             
             if not papers:
@@ -203,13 +228,17 @@ class Scheduler:
 
             # Upsert Metadata
             try:
-                # Reuse embedder
+                # Reuse embedder (Async)
                 embeddings = await self.doc_processor.embed_texts(texts)
                 for i, record in enumerate(records):
                     if i < len(embeddings):
                         record['embedding'] = embeddings[i]
                 
-                self.supabase.table("papers").upsert(records).execute()
+                # Upsert to DB (Blocking -> Offload)
+                def upsert_records():
+                    self.supabase.table("papers").upsert(records).execute()
+
+                await loop.run_in_executor(None, upsert_records)
                 logger.info(f"Upserted {len(records)} papers for {category}.")
                 
                 # Queue for ingestion - HIGH PRIORITY
