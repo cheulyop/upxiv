@@ -255,7 +255,10 @@ class DocumentProcessor:
         Returns True if successful, False otherwise.
         """
         try:
-            raw_chunks = self.chunk_markdown(full_text)
+            loop = asyncio.get_event_loop()
+            # chunk_markdown is CPU-bound, run in executor to avoid blocking main thread
+            raw_chunks = await loop.run_in_executor(None, self.chunk_markdown, full_text)
+            
             if not raw_chunks:
                 print(f"[{paper_id}] No chunks generated from text.")
                 return False
@@ -284,7 +287,12 @@ class DocumentProcessor:
                     "chunk_index": i
                 })
             
-            supabase_client.table("paper_chunks").insert(chunk_records).execute()
+            def insert_chunks():
+                supabase_client.table("paper_chunks").insert(chunk_records).execute()
+            
+            loop = asyncio.get_event_loop()
+            await loop.run_in_executor(None, insert_chunks)
+            
             print(f"[{paper_id}] Ingested {len(chunk_records)} chunks.")
             return True
 
