@@ -18,6 +18,13 @@ from backfill import BackfillEngine
 import uvicorn
 from logger import get_logger
 
+import logging
+from uvicorn.config import LOGGING_CONFIG
+
+# Configure Uvicorn Log Format to include timestamp
+LOGGING_CONFIG["formatters"]["access"]["fmt"] = '%(asctime)s | %(levelname)s | %(client_addr)s - "%(request_line)s" %(status_code)s'
+LOGGING_CONFIG["formatters"]["default"]["fmt"] = '%(asctime)s | %(levelname)s | %(message)s'
+
 load_dotenv()
 
 logger = get_logger("API")
@@ -30,6 +37,15 @@ if not SUPABASE_URL or not SUPABASE_KEY:
     raise ValueError("SUPABASE_URL and SUPABASE_KEY must be set in .env")
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+# Helper for Non-Blocking DB Execution
+async def db_execute(query_builder):
+    """
+    Executes a Supabase query in a separate thread to avoid blocking the asyncio event loop.
+    """
+    loop = asyncio.get_event_loop()
+    return await loop.run_in_executor(None, query_builder.execute)
+
 embedding_service = EmbeddingService()
 llm_service = LLMService()
 doc_processor = DocumentProcessor()
@@ -178,7 +194,7 @@ def health_check():
 @app.get("/system/status")
 async def get_system_status():
     try:
-        response = supabase.table("system_status").select("value").eq("key", "last_arxiv_check").execute()
+        response = await db_execute(supabase.table("system_status").select("value").eq("key", "last_arxiv_check"))
         if response.data:
             return {"last_updated": response.data[0]['value']}
         return {"last_updated": None}
@@ -194,7 +210,7 @@ async def trigger_ingest(background_tasks: BackgroundTasks, category: str = "cs.
 @app.get("/papers/categories", response_model=List[str])
 async def get_categories():
     try:
-        response = supabase.table("papers").select("category").execute()
+        response = await db_execute(supabase.table("papers").select("category"))
         categories = sorted(list(set(item['category'] for item in response.data if item.get('category'))))
         return categories
     except Exception as e:
@@ -222,7 +238,7 @@ async def get_feed(
             try:
                 # Basic check to see if q could be an ID part (digits, dot, slash)
                 if any(c.isdigit() for c in q):
-                    id_res = supabase.table("papers").select("*").ilike("id", f"{q}%").limit(5).execute()
+                    id_res = await db_execute(supabase.table("papers").select("*").ilike("id", f"{q}%").limit(5))
                     id_matches = id_res.data or []
             except Exception as e:
                 logger.warning(f"ID search failed: {e}")
@@ -231,20 +247,16 @@ async def get_feed(
             logger.info(f"Generating embedding for query: {q}")
             query_embedding = await embedding_service.generate_embedding(q, model="solar-embedding-1-large-query")
             
-            def run_search():
-                return supabase.rpc(
-                    "match_papers",
-                    {
-                        "query_embedding": query_embedding,
-                        "query_text": q,
-                        "match_threshold": 0.25,
-                        "match_count": limit,
-                        "rrf_k": 60
-                    }
-                ).execute()
-
-            loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(None, run_search)
+            response = await db_execute(supabase.rpc(
+                "match_papers",
+                {
+                    "query_embedding": query_embedding,
+                    "query_text": q,
+                    "match_threshold": 0.25,
+                    "match_count": limit,
+                    "rrf_k": 60
+                }
+            ))
             
             semantic_matches = response.data or []
 
@@ -267,7 +279,7 @@ async def get_feed(
             
         elif mode == "for_you" and user_id:
              # 1. Get likes
-             interactions = supabase.table("interactions").select("paper_id").eq("user_id", user_id).eq("liked", True).execute()
+             interactions = await db_execute(supabase.table("interactions").select("paper_id").eq("user_id", user_id).eq("liked", True))
              liked_ids = [i['paper_id'] for i in interactions.data]
              
              if not liked_ids:
@@ -275,7 +287,9 @@ async def get_feed(
                  query_builder = supabase.table("papers").select("*").order("published_at", desc=True).range(offset, offset + limit - 1)
                  if category:
                     query_builder = query_builder.eq("category", category)
-                 papers = query_builder.execute().data
+                 
+                 papers_res = await db_execute(query_builder)
+                 papers = papers_res.data
                  # Sanitize categories
                  if papers:
                      for p in papers:
@@ -286,7 +300,7 @@ async def get_feed(
              # 2. Get embeddings for recent likes (limit to last 50 to keep it fast)
              recent_liked_ids = liked_ids[-50:] 
              
-             papers_with_emb = supabase.table("papers").select("embedding").in_("id", recent_liked_ids).execute()
+             papers_with_emb = await db_execute(supabase.table("papers").select("embedding").in_("id", recent_liked_ids))
              
              # FIX: Ensure embeddings are list of floats
              embeddings = []
@@ -302,7 +316,8 @@ async def get_feed(
              
              if not embeddings:
                   # Should not happen if likes exist, but safety check
-                  papers = supabase.table("papers").select("*").order("published_at", desc=True).limit(limit).execute().data
+                  papers_res = await db_execute(supabase.table("papers").select("*").order("published_at", desc=True).limit(limit))
+                  papers = papers_res.data
                   # Sanitize categories
                   if papers:
                       for p in papers:
@@ -332,20 +347,16 @@ async def get_feed(
              if offset >= MAX_RECOMMENDATIONS:
                  return []
              
-             def run_recommendation_search():
-                 return supabase.rpc(
-                    "match_papers",
-                    {
-                        "query_embedding": avg_embedding,
-                        "query_text": None, # Pure vector search
-                        "match_threshold": 0.20, # Lower threshold for discovery
-                        "match_count": total_needed, 
-                        "rrf_k": 60
-                    }
-                ).execute()
-
-             loop = asyncio.get_event_loop()
-             response = await loop.run_in_executor(None, run_recommendation_search)
+             response = await db_execute(supabase.rpc(
+                "match_papers",
+                {
+                    "query_embedding": avg_embedding,
+                    "query_text": None, # Pure vector search
+                    "match_threshold": 0.20, # Lower threshold for discovery
+                    "match_count": total_needed, 
+                    "rrf_k": 60
+                }
+             ))
             
              candidates = response.data
              
@@ -375,7 +386,7 @@ async def get_feed(
             if category:
                 query_builder = query_builder.eq("category", category)
                 
-            response = query_builder.execute()
+            response = await db_execute(query_builder)
             papers = response.data
 
         # Sanitize categories
@@ -393,7 +404,7 @@ async def get_feed(
 @app.get("/papers/{paper_id}", response_model=Paper)
 async def get_paper(paper_id: str):
     try:
-        response = supabase.table("papers").select("*").eq("id", paper_id).execute()
+        response = await db_execute(supabase.table("papers").select("*").eq("id", paper_id))
         if not response.data:
             raise HTTPException(status_code=404, detail="Paper not found")
             
@@ -414,7 +425,7 @@ async def get_paper(paper_id: str):
             
             async with ingestion_locks[paper_id]:
                 # Re-check
-                check = supabase.table("papers").select("full_text").eq("id", paper_id).execute()
+                check = await db_execute(supabase.table("papers").select("full_text").eq("id", paper_id))
                 if check.data and check.data[0].get('full_text'):
                     paper['full_text'] = check.data[0]['full_text']
                 else:
@@ -426,7 +437,7 @@ async def get_paper(paper_id: str):
                     # Poll every 1s for up to 45s
                     for _ in range(45):
                         await asyncio.sleep(1)
-                        check = supabase.table("papers").select("full_text").eq("id", paper_id).execute()
+                        check = await db_execute(supabase.table("papers").select("full_text").eq("id", paper_id))
                         if check.data and check.data[0].get('full_text'):
                             paper['full_text'] = check.data[0]['full_text']
                             paper['is_ingested'] = True
@@ -434,12 +445,12 @@ async def get_paper(paper_id: str):
 
         # Case 2: Text exists but chunks might be missing (Repair)
         elif full_text:
-            chunk_check = supabase.table("paper_chunks").select("id", count="exact").eq("paper_id", paper_id).limit(1).execute()
+            chunk_check = await db_execute(supabase.table("paper_chunks").select("id", count="exact").eq("paper_id", paper_id).limit(1))
             
             # Auto-heal: If text and chunks exist but is_ingested is False, fix it.
             if chunk_check.count > 0 and not paper.get('is_ingested'):
                 logger.info(f"[{paper_id}] Found inconsistent state (Text+Chunks but is_ingested=False). Auto-healing...")
-                supabase.table("papers").update({"is_ingested": True}).eq("id", paper_id).execute()
+                await db_execute(supabase.table("papers").update({"is_ingested": True}).eq("id", paper_id))
                 paper['is_ingested'] = True
             
             elif chunk_check.count == 0:
@@ -448,7 +459,7 @@ async def get_paper(paper_id: str):
                     ingestion_locks[paper_id] = asyncio.Lock()
                 
                 async with ingestion_locks[paper_id]:
-                    chunk_check_2 = supabase.table("paper_chunks").select("id", count="exact").eq("paper_id", paper_id).limit(1).execute()
+                    chunk_check_2 = await db_execute(supabase.table("paper_chunks").select("id", count="exact").eq("paper_id", paper_id).limit(1))
                     if chunk_check_2.count == 0:
                         await doc_processor.create_and_save_chunks(paper_id, full_text, supabase)
                         logger.info(f"[{paper_id}] Repair complete.")
@@ -461,16 +472,16 @@ async def get_paper(paper_id: str):
 @app.post("/papers/feedback")
 async def submit_feedback(feedback: FeedbackRequest):
     try:
-        existing = supabase.table("interactions").select("*").eq("user_id", feedback.user_id).eq("paper_id", feedback.paper_id).execute()
+        existing = await db_execute(supabase.table("interactions").select("*").eq("user_id", feedback.user_id).eq("paper_id", feedback.paper_id))
         
         if existing.data:
-            response = supabase.table("interactions").update({"liked": feedback.liked}).eq("id", existing.data[0]['id']).execute()
+            response = await db_execute(supabase.table("interactions").update({"liked": feedback.liked}).eq("id", existing.data[0]['id']))
         else:
-            response = supabase.table("interactions").insert({
+            response = await db_execute(supabase.table("interactions").insert({
                 "user_id": feedback.user_id,
                 "paper_id": feedback.paper_id,
                 "liked": feedback.liked
-            }).execute()
+            }))
             
         return {"status": "success", "data": response.data}
     except Exception as e:
@@ -480,14 +491,14 @@ async def submit_feedback(feedback: FeedbackRequest):
 @app.get("/library", response_model=List[Paper])
 async def get_library(user_id: str = Query(..., description="User ID")):
     try:
-        interactions = supabase.table("interactions").select("paper_id").eq("user_id", user_id).eq("liked", True).execute()
+        interactions = await db_execute(supabase.table("interactions").select("paper_id").eq("user_id", user_id).eq("liked", True))
         
         if not interactions.data:
             return []
             
         paper_ids = [item['paper_id'] for item in interactions.data]
         
-        response = supabase.table("papers").select("*").in_("id", paper_ids).execute()
+        response = await db_execute(supabase.table("papers").select("*").in_("id", paper_ids))
         
         # Sanitize categories
         papers = response.data
@@ -504,7 +515,7 @@ async def get_library(user_id: str = Query(..., description="User ID")):
 @app.get("/chat/sessions", response_model=List[ChatSession])
 async def get_chat_sessions(user_id: str = Query(..., description="User ID")):
     try:
-        response = supabase.table("chat_sessions").select("*").eq("user_id", user_id).order("updated_at", desc=True).execute()
+        response = await db_execute(supabase.table("chat_sessions").select("*").eq("user_id", user_id).order("updated_at", desc=True))
         return response.data
     except Exception as e:
         logger.error(f"Error fetching chat sessions: {e}")
@@ -513,7 +524,7 @@ async def get_chat_sessions(user_id: str = Query(..., description="User ID")):
 @app.get("/chat/sessions/{session_id}/messages", response_model=List[ChatMessage])
 async def get_chat_messages(session_id: str):
     try:
-        response = supabase.table("chat_messages").select("*").eq("session_id", session_id).order("created_at", desc=False).execute()
+        response = await db_execute(supabase.table("chat_messages").select("*").eq("session_id", session_id).order("created_at", desc=False))
         return response.data
     except Exception as e:
         logger.error(f"Error fetching chat messages: {e}")
@@ -523,7 +534,7 @@ async def get_chat_messages(session_id: str):
 async def delete_chat_session(session_id: str, user_id: str = Query(..., description="User ID for verification")):
     try:
         # Verify ownership by including user_id in the delete query
-        response = supabase.table("chat_sessions").delete().eq("id", session_id).eq("user_id", user_id).execute()
+        response = await db_execute(supabase.table("chat_sessions").delete().eq("id", session_id).eq("user_id", user_id))
         
         # Check if anything was deleted (Supabase returns the deleted rows)
         if not response.data:
@@ -542,7 +553,7 @@ async def chat_endpoint(request: ChatRequest):
         
         # 1. Fetch Paper Context
         if request.paper_id:
-            paper_res = supabase.table("papers").select("title, abstract, full_text").eq("id", request.paper_id).execute()
+            paper_res = await db_execute(supabase.table("papers").select("title, abstract, full_text").eq("id", request.paper_id))
             if paper_res.data:
                 p = paper_res.data[0]
                 content = p.get('full_text') or p.get('abstract')
@@ -557,18 +568,14 @@ async def chat_endpoint(request: ChatRequest):
             seen_paper_ids = set()
             
             # A. Full Text Search
-            def run_chunk_search():
-                return supabase.rpc(
-                    "match_paper_chunks",
-                    {
-                        "query_embedding": query_embedding,
-                        "match_threshold": 0.35,
-                        "match_count": 5
-                    }
-                ).execute()
-            
-            loop = asyncio.get_event_loop()
-            chunk_res = await loop.run_in_executor(None, run_chunk_search)
+            chunk_res = await db_execute(supabase.rpc(
+                "match_paper_chunks",
+                {
+                    "query_embedding": query_embedding,
+                    "match_threshold": 0.35,
+                    "match_count": 5
+                }
+            ))
             
             if chunk_res.data:
                 for c in chunk_res.data:
@@ -578,19 +585,16 @@ async def chat_endpoint(request: ChatRequest):
                     seen_paper_ids.add(c['paper_id'])
 
             # B. Abstract Search
-            def run_abstract_search():
-                return supabase.rpc(
-                    "match_papers",
-                    {
-                        "query_embedding": query_embedding,
-                        "query_text": last_msg,
-                        "match_threshold": 0.25,
-                        "match_count": 8,
-                        "rrf_k": 60
-                    }
-                ).execute()
-                
-            abstract_res = await loop.run_in_executor(None, run_abstract_search)
+            abstract_res = await db_execute(supabase.rpc(
+                "match_papers",
+                {
+                    "query_embedding": query_embedding,
+                    "query_text": last_msg,
+                    "match_threshold": 0.25,
+                    "match_count": 8,
+                    "rrf_k": 60
+                }
+            ))
             
             if abstract_res.data:
                 for p in abstract_res.data:
@@ -609,22 +613,22 @@ async def chat_endpoint(request: ChatRequest):
         if request.user_id:
             if not session_id:
                 title = request.messages[0]['content'][:30] + "..." if request.messages else "New Chat"
-                session_res = supabase.table("chat_sessions").insert({
+                session_res = await db_execute(supabase.table("chat_sessions").insert({
                     "user_id": request.user_id,
                     "title": title,
                     "paper_id": request.paper_id
-                }).execute()
+                }))
                 if session_res.data:
                     session_id = session_res.data[0]['id']
             
             if request.messages:
                 last_user_msg = request.messages[-1]
                 if last_user_msg['role'] == 'user':
-                    supabase.table("chat_messages").insert({
+                    await db_execute(supabase.table("chat_messages").insert({
                         "session_id": session_id,
                         "role": "user",
                         "content": last_user_msg['content']
-                    }).execute()
+                    }))
 
         # 4. Stream Response & Save Assistant Message
         async def stream_and_save():
@@ -635,14 +639,14 @@ async def chat_endpoint(request: ChatRequest):
             
             if session_id:
                 try:
-                    supabase.table("chat_messages").insert({
+                    await db_execute(supabase.table("chat_messages").insert({
                         "session_id": session_id,
                         "role": "assistant",
                         "content": full_response
-                    }).execute()
-                    supabase.table("chat_sessions").update({
+                    }))
+                    await db_execute(supabase.table("chat_sessions").update({
                         "updated_at": "now()"
-                    }).eq("id", session_id).execute()
+                    }).eq("id", session_id))
                 except Exception as save_err:
                     logger.error(f"Error saving assistant message: {save_err}")
 
