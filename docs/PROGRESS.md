@@ -14,6 +14,7 @@ Achieved instant API responsiveness by fully offloading all blocking Supabase DB
 
 ## History Summary
 
+- **2025-12-02**: [Startup Hang & Resource Exhaustion Fix](../history/SUMMARY-2025-12-02-fix-startup-hang.md) — Resolved critical database timeout on startup by adding indices, implementing async checks, and staggering service initialization.
 - **2025-12-02**: [Async DB Refactor](../history/SUMMARY-2025-12-02-async-db-refactor.md) — Fully refactored API to be non-blocking using `run_in_executor` for all DB calls, added Uvicorn timestamp logging.
 - **2025-12-02**: [Vector Index Optimization](../history/SUMMARY-2025-12-02-vector-optimization.md) — Implemented Binary Quantization indices (`bit(4096)`) and Re-Ranking search to solve SQL timeouts on large embedding datasets.
 - **2025-12-01**: [Scraper Robustness](../history/SUMMARY-2025-12-01-scraper-robustness.md) — Configured `arxiv.Client` with rate limiting and retries to handle 503 errors and ensure stable metadata fetching.

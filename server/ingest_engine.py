@@ -96,7 +96,11 @@ class IngestionEngine:
         # We skip this check for Priority 0 (User Demand) to ensure we verify double-check
         if priority > 0:
             try:
-                res = self.supabase.table("papers").select("full_text, id").eq("id", paper_id).execute()
+                loop = asyncio.get_event_loop()
+                def check_existing():
+                    return self.supabase.table("papers").select("full_text, id").eq("id", paper_id).execute()
+                
+                res = await loop.run_in_executor(None, check_existing)
                 if res.data and res.data[0].get("full_text"):
                     self.processed_ids[paper_id] = priority
                     return

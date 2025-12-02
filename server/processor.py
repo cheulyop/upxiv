@@ -6,8 +6,11 @@ from typing import List, Dict, Optional
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 from openai import AsyncOpenAI
 from dotenv import load_dotenv
+from logger import get_logger
 
 load_dotenv()
+
+logger = get_logger("Processor")
 
 class DocumentProcessor:
     def __init__(self):
@@ -74,23 +77,23 @@ class DocumentProcessor:
                             
                             # Validate PDF Magic Bytes
                             if not content.startswith(b'%PDF-'):
-                                print(f"Warning: Downloaded content from {target_url} is not a valid PDF (Magic Bytes missing). Likely HTML (Soft Block).")
+                                logger.warning(f"Warning: Downloaded content from {target_url} is not a valid PDF (Magic Bytes missing). Likely HTML (Soft Block).")
                                 continue
                                 
                             return content
                         elif response.status in [404, 403]:
                             # Log warning but continue to next fallback
-                            # print(f"Warning: {target_url} returned {response.status}. Trying fallback...")
+                            # logger.warning(f"Warning: {target_url} returned {response.status}. Trying fallback...")
                             continue
                         else:
-                            print(f"Failed to download PDF {target_url}: Status {response.status}")
+                            logger.warning(f"Failed to download PDF {target_url}: Status {response.status}")
                             if response.status == 429: # Rate limit, stop immediately
                                 return None
                 except Exception as e:
-                    print(f"Error downloading PDF {target_url}: {e}")
+                    logger.error(f"Error downloading PDF {target_url}: {e}")
                     continue
         
-        print(f"All download attempts failed for {url}")
+        logger.error(f"All download attempts failed for {url}")
         return None
 
     async def parse_with_upstage(self, file_content: bytes, filename: str = "paper.pdf") -> str:
@@ -113,14 +116,14 @@ class DocumentProcessor:
                 async with session.post(submit_url, headers=headers, data=data) as response:
                     if response.status != 200:
                         err_text = await response.text()
-                        print(f"Upstage DP (Submit) Error {response.status}: {err_text}")
+                        logger.error(f"Upstage DP (Submit) Error {response.status}: {err_text}")
                         return ""
                     
                     submit_res = await response.json()
                     request_id = submit_res.get('request_id')
                     
                 if not request_id:
-                    print("Upstage DP: No request_id received.")
+                    logger.error("Upstage DP: No request_id received.")
                     return ""
 
                 # 2. Poll for Completion
@@ -133,7 +136,7 @@ class DocumentProcessor:
                     
                     async with session.get(status_url, headers=headers) as status_response:
                         if status_response.status != 200:
-                            print(f"Upstage DP (Poll) Error {status_response.status}")
+                            logger.warning(f"Upstage DP (Poll) Error {status_response.status}")
                             continue 
                         
                         status_data = await status_response.json()
@@ -158,20 +161,20 @@ class DocumentProcessor:
                                         markdown_part = batch_json.get('content', {}).get('markdown', '')
                                         full_markdown += markdown_part + "\n\n"
                                     else:
-                                        print(f"Error downloading batch {batch['id']}")
+                                        logger.error(f"Error downloading batch {batch['id']}")
                             
                             return full_markdown
                             
                         elif status == 'failed':
-                            print(f"Upstage DP Job Failed: {status_data.get('failure_message')}")
+                            logger.error(f"Upstage DP Job Failed: {status_data.get('failure_message')}")
                             return ""
                         # Else: 'created', 'processing' -> continue loop
                 
-                print(f"Upstage DP Timeout for {filename}")
+                logger.error(f"Upstage DP Timeout for {filename}")
                 return ""
 
             except Exception as e:
-                print(f"Error parsing document (Async): {e}")
+                logger.error(f"Error parsing document (Async): {e}")
                 return ""
 
     def chunk_markdown(self, markdown_text: str) -> List[Dict]:
@@ -215,38 +218,42 @@ class DocumentProcessor:
     async def embed_texts(self, texts: List[str]) -> List[List[float]]:
         """
         Generates embeddings for a batch of texts using Solar API (Async).
-        Processes in batches to avoid payload limits or timeouts.
+        Processes in batches in parallel to improve performance.
         """
         if not texts:
             return []
             
         BATCH_SIZE = 10
-        all_embeddings = []
         
+        # Create batches
+        batches = [texts[i : i + BATCH_SIZE] for i in range(0, len(texts), BATCH_SIZE)]
+        
+        async def process_batch(batch_texts):
+            # Clean texts: remove newlines
+            clean_texts = [t.replace("\n", " ") for t in batch_texts]
+            try:
+                response = await self.aclient.embeddings.create(
+                    input=clean_texts,
+                    model="solar-embedding-1-large-passage"
+                )
+                return [data.embedding for data in response.data]
+            except Exception as batch_err:
+                logger.error(f"Embedding batch error: {batch_err}")
+                logger.debug(f"FAILED BATCH CONTENT: {clean_texts}")
+                raise batch_err
+
         try:
-            for i in range(0, len(texts), BATCH_SIZE):
-                batch_texts = texts[i : i + BATCH_SIZE]
-                
-                # Clean texts: remove newlines. 
-                # Note: We assume upstream caller (create_and_save_chunks) has filtered out empty strings.
-                clean_texts = [t.replace("\n", " ") for t in batch_texts]
-                
-                try:
-                    response = await self.aclient.embeddings.create(
-                        input=clean_texts,
-                        model="solar-embedding-1-large-passage"
-                    )
-                    all_embeddings.extend([data.embedding for data in response.data])
-                except Exception as batch_err:
-                    print(f"Embedding Error in batch {i//BATCH_SIZE}: {batch_err}")
-                    print(f"FAILED BATCH CONTENT: {clean_texts}")
-                    # If one batch fails, we can't maintain alignment, so fail the whole process
-                    return []
-                    
+            # Run all batches in parallel
+            # We use return_exceptions=False to fail fast if any batch fails, 
+            # ensuring we don't return partial/misaligned results.
+            results = await asyncio.gather(*[process_batch(b) for b in batches])
+            
+            # Flatten results
+            all_embeddings = [emb for batch_res in results for emb in batch_res]
             return all_embeddings
 
         except Exception as e:
-            print(f"Embedding Error (General): {e}")
+            logger.error(f"Embedding Error (General): {e}")
             return []
 
     async def create_and_save_chunks(self, paper_id: str, full_text: str, supabase_client) -> bool:
@@ -260,21 +267,21 @@ class DocumentProcessor:
             raw_chunks = await loop.run_in_executor(None, self.chunk_markdown, full_text)
             
             if not raw_chunks:
-                print(f"[{paper_id}] No chunks generated from text.")
+                logger.warning(f"[{paper_id}] No chunks generated from text.")
                 return False
 
             # Strict Filter: ensure no empty/whitespace-only content
             chunks = [c for c in raw_chunks if c['content'] and c['content'].strip()]
             
             if not chunks:
-                 print(f"[{paper_id}] All chunks were empty after filtering.")
+                 logger.warning(f"[{paper_id}] All chunks were empty after filtering.")
                  return False
 
             chunk_texts = [c['content'] for c in chunks]
             embeddings = await self.embed_texts(chunk_texts)
             
             if len(embeddings) != len(chunks):
-                print(f"[{paper_id}] Mismatch between chunks ({len(chunks)}) and embeddings ({len(embeddings)}).")
+                logger.error(f"[{paper_id}] Mismatch between chunks ({len(chunks)}) and embeddings ({len(embeddings)}).")
                 return False
 
             chunk_records = []
@@ -293,11 +300,11 @@ class DocumentProcessor:
             loop = asyncio.get_event_loop()
             await loop.run_in_executor(None, insert_chunks)
             
-            print(f"[{paper_id}] Ingested {len(chunk_records)} chunks.")
+            logger.info(f"[{paper_id}] Ingested {len(chunk_records)} chunks.")
             return True
 
         except Exception as e:
-            print(f"[{paper_id}] Error in chunking/embedding: {e}")
+            logger.error(f"[{paper_id}] Error in chunking/embedding: {e}")
             return False
 
     async def process_and_save(self, paper_id: str, pdf_url: str, supabase_client) -> Optional[str]:
@@ -305,30 +312,30 @@ class DocumentProcessor:
         Orchestrates the full pipeline for a single paper.
         Returns the full_text if successful, None otherwise.
         """
-        print(f"[{paper_id}] Starting Lazy Ingestion...")
+        logger.info(f"[{paper_id}] Starting Lazy Ingestion...")
         
         # 1. Download
         pdf_bytes = await self.download_pdf(pdf_url)
         if not pdf_bytes:
-            print(f"[{paper_id}] Download failed.")
+            logger.warning(f"[{paper_id}] Download failed.")
             return None
 
         # 2. Parse
         full_text = await self.parse_with_upstage(pdf_bytes, filename=f"{paper_id}.pdf")
         if not full_text:
-            print(f"[{paper_id}] Parse failed.")
+            logger.warning(f"[{paper_id}] Parse failed.")
             return None
             
         # Sanity Check: Reject suspiciously short text (likely HTML error page or placeholder)
         if len(full_text) < 500:
-            print(f"[{paper_id}] Parsed text is suspiciously short ({len(full_text)} chars). Rejecting.")
+            logger.warning(f"[{paper_id}] Parsed text is suspiciously short ({len(full_text)} chars). Rejecting.")
             return None
 
         # 3. Save Full Text
         try:
             supabase_client.table("papers").update({"full_text": full_text}).eq("id", paper_id).execute()
         except Exception as e:
-            print(f"[{paper_id}] DB Error saving full_text: {e}")
+            logger.error(f"[{paper_id}] DB Error saving full_text: {e}")
             return None
 
         # 4. Chunk & Embed (Extracted)

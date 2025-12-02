@@ -21,7 +21,7 @@ class Scheduler:
         self.task = None
         self.interval_minutes = 10  # Check every 10 minutes to avoid missing papers
         self.last_recovery_time = datetime.datetime.now()
-        self.last_prune_time = datetime.datetime.now() - datetime.timedelta(days=1) # Run immediately on start or wait? Let's run on start if needed or wait. Let's start "ready to prune"
+        self.last_prune_time = datetime.datetime.now() # Don't prune immediately on start
 
     async def start(self):
         if self.running:
@@ -155,6 +155,9 @@ class Scheduler:
             "cs.HC", "cs.SE", "cs.CY"
         ]
         
+        # Initial delay to let other services settle
+        await asyncio.sleep(5)
+
         while self.running:
             try:
                 logger.info("Starting periodic fetch...")
