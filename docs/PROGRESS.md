@@ -1,7 +1,7 @@
 # Project Progress
 
-**Current Status**: **Stability & Polishing**
-Resolved critical backend validation errors, ingestion blockers (ArXiv soft blocks), and API limits (Upstage 413). The system is now robust against partial data and large document ingestion. Focus is shifting to deployment configuration and final verification.
+**Current Status**: **High Responsiveness**
+Refactored server architecture to be fully non-blocking. Long-running tasks (backfilling, pruning, ingestion) now run in background threads/processes, ensuring the API remains instantly responsive to client requests. Resolved `ERR_CONNECTION_TIMED_OUT` issues on client startup.
 
 **Next Steps**:
 1.  **Deployment Config**: Finalize `vercel.json` (or `netlify.toml`) and server deployment settings.
@@ -14,6 +14,7 @@ Resolved critical backend validation errors, ingestion blockers (ArXiv soft bloc
 
 ## History Summary
 
+- **2025-12-02**: [Async DB Refactor](../history/SUMMARY-2025-12-02-async-db-refactor.md) — Offloaded blocking Supabase DB calls to thread pool executor and converted EmbeddingService to AsyncOpenAI to fix server hangs.
 - **2025-12-01**: [Scraper Robustness](../history/SUMMARY-2025-12-01-scraper-robustness.md) — Configured `arxiv.Client` with rate limiting and retries to handle 503 errors and ensure stable metadata fetching.
 - **2025-12-01**: [Data Consistency Fix](../history/SUMMARY-2025-12-01-data-consistency-fix.md) — Implemented auto-healing for "zombie" papers (ingested but flag missing) in both API and Scheduler.
 - **2025-12-01**: [Backfill Logic Refinement](../history/SUMMARY-2025-12-01-backfill-logic-refinement.md) — Improved backfill throttling to be fine-grained (preventing queue overflows) and reverted to strict 90-day retention to maximize data depth.
