@@ -125,6 +125,10 @@ class IngestionEngine:
                 
                 await self.process_paper(paper)
                 
+                # Cleanup processed_ids
+                if paper['id'] in self.processed_ids:
+                    del self.processed_ids[paper['id']]
+
                 self.queue.task_done()
             except asyncio.CancelledError:
                 break
@@ -139,11 +143,15 @@ class IngestionEngine:
         """
         paper_id = paper['id']
         pdf_url = paper['pdf_url']
+        loop = asyncio.get_event_loop()
         
         # Double-check if already done (Idempotency)
         # This handles the case where we added the same paper twice (Low priority then High priority)
         try:
-             res = self.supabase.table("papers").select("full_text").eq("id", paper_id).execute()
+             def check_status():
+                 return self.supabase.table("papers").select("full_text").eq("id", paper_id).execute()
+             
+             res = await loop.run_in_executor(None, check_status)
              if res.data and res.data[0].get("full_text"):
                  # Already done, skip
                  return
@@ -178,7 +186,9 @@ class IngestionEngine:
 
                 # Save Full Text
                 try:
-                    self.supabase.table("papers").update({"full_text": full_text}).eq("id", paper_id).execute()
+                    def save_text():
+                        self.supabase.table("papers").update({"full_text": full_text}).eq("id", paper_id).execute()
+                    await loop.run_in_executor(None, save_text)
                 except Exception as e:
                     logger.error(f"[{paper_id}] DB Error saving full_text: {e}")
                     return
@@ -188,7 +198,9 @@ class IngestionEngine:
                 
                 if success:
                     try:
-                        self.supabase.table("papers").update({"is_ingested": True}).eq("id", paper_id).execute()
+                        def mark_ingested():
+                            self.supabase.table("papers").update({"is_ingested": True}).eq("id", paper_id).execute()
+                        await loop.run_in_executor(None, mark_ingested)
                         logger.info(f"[{paper_id}] Ingestion complete. marked is_ingested=True.")
                     except Exception as db_err:
                          logger.error(f"[{paper_id}] Ingestion succeeded but DB update failed: {db_err}")
