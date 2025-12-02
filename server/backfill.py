@@ -53,25 +53,35 @@ class BackfillEngine:
         """
         Determines the starting point (date) for the backfill.
         """
-        # 1. Check system_status
-        try:
-            res = self.supabase.table("system_status").select("value").eq("key", "backfill_oldest_date").execute()
-            if res.data:
-                date_str = res.data[0]['value']
-                return datetime.datetime.fromisoformat(date_str)
-        except Exception as e:
-            logger.error(f"Error checking system_status: {e}")
+        loop = asyncio.get_event_loop()
+        
+        def fetch_status():
+             try:
+                res = self.supabase.table("system_status").select("value").eq("key", "backfill_oldest_date").execute()
+                if res.data:
+                    return res.data[0]['value']
+             except Exception as e:
+                logger.error(f"Error checking system_status: {e}")
+             return None
+
+        date_str = await loop.run_in_executor(None, fetch_status)
+        if date_str:
+             return datetime.datetime.fromisoformat(date_str)
 
         # 2. Check oldest paper in DB
-        try:
-            res = self.supabase.table("papers").select("published_at").order("published_at", desc=False).limit(1).execute()
-            if res.data:
-                date_str = res.data[0]['published_at']
-                # Normalize timezone
-                dt = datetime.datetime.fromisoformat(date_str.replace('Z', '+00:00'))
-                return dt
-        except Exception as e:
-            logger.error(f"Error checking papers table: {e}")
+        def fetch_oldest_paper():
+            try:
+                res = self.supabase.table("papers").select("published_at").order("published_at", desc=False).limit(1).execute()
+                if res.data:
+                    return res.data[0]['published_at']
+            except Exception as e:
+                logger.error(f"Error checking papers table: {e}")
+            return None
+            
+        date_str = await loop.run_in_executor(None, fetch_oldest_paper)
+        if date_str:
+            dt = datetime.datetime.fromisoformat(date_str.replace('Z', '+00:00'))
+            return dt
 
         # 3. Fallback
         return datetime.datetime.now(datetime.timezone.utc)
@@ -149,7 +159,10 @@ class BackfillEngine:
                                     if i < len(embeddings):
                                         record['embedding'] = embeddings[i]
                                 
-                                self.supabase.table("papers").upsert(records).execute()
+                                def upsert_batch():
+                                    self.supabase.table("papers").upsert(records).execute()
+                                
+                                await loop.run_in_executor(None, upsert_batch)
                                 total_papers_in_window += len(records)
                                 logger.info(f"Saved {len(records)} papers for {category}")
                                 
@@ -171,10 +184,14 @@ class BackfillEngine:
                 # Update Cursor
                 try:
                     cursor = start_date
-                    self.supabase.table("system_status").upsert({
-                        "key": "backfill_oldest_date",
-                        "value": cursor.isoformat()
-                    }).execute()
+                    def update_cursor():
+                        self.supabase.table("system_status").upsert({
+                            "key": "backfill_oldest_date",
+                            "value": cursor.isoformat()
+                        }).execute()
+                    
+                    loop = asyncio.get_event_loop()
+                    await loop.run_in_executor(None, update_cursor)
                 except Exception as e:
                     logger.error(f"Error saving cursor: {e}")
 
