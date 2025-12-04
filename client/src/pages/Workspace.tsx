@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { API_BASE_URL } from '@/lib/api';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, MessageSquare, Globe, Send, History, Plus, X, FileText, ExternalLink } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Globe, Send, History, Plus, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';

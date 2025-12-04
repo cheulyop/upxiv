@@ -9,4 +9,5 @@ export interface Paper {
     category: string;
     categories: string[];
     is_ingested?: boolean;
+    full_text?: string;
 }
