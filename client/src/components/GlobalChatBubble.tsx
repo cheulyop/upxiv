@@ -13,7 +13,9 @@ import AnimatedCube from './AnimatedCube';
 import { useNavigate } from 'react-router-dom';
 import { useChatUI } from '@/context/ChatUIContext';
 
-const API_URL = 'http://localhost:8000';
+import { API_BASE_URL } from '@/lib/api';
+
+const API_URL = API_BASE_URL;
 
 interface Message {
     role: 'user' | 'assistant';

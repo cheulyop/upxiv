@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { API_BASE_URL } from '@/lib/api';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, MessageSquare, Globe, Send, History, Plus, X, FileText, ExternalLink } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
@@ -80,7 +81,7 @@ export default function Workspace() {
     const fetchPaper = async (paperId: string) => {
         try {
             setLoading(true);
-            const res = await fetch(`http://localhost:8000/papers/${paperId}`);
+            const res = await fetch(`${API_BASE_URL}/papers/${paperId}`);
             if (!res.ok) throw new Error('Failed to fetch paper');
             const data = await res.json();
             setPaper(data);
@@ -97,7 +98,7 @@ export default function Workspace() {
     const fetchPaperSessions = async () => {
         if (!user || !id) return;
         try {
-            const res = await fetch(`http://localhost:8000/chat/sessions?user_id=${user.id}`);
+            const res = await fetch(`${API_BASE_URL}/chat/sessions?user_id=${user.id}`);
             if (res.ok) {
                 const data = await res.json();
                 // Client-side filter for now since the API returns all user sessions
@@ -111,7 +112,7 @@ export default function Workspace() {
 
     const loadSessionMessages = async (sid: string) => {
         try {
-            const res = await fetch(`http://localhost:8000/chat/sessions/${sid}/messages`);
+            const res = await fetch(`${API_BASE_URL}/chat/sessions/${sid}/messages`);
             if (res.ok) {
                 const data = await res.json();
                 setMessages(data.map((m: any) => ({ 
@@ -163,7 +164,7 @@ export default function Workspace() {
         setMessages(prev => [...prev, { role: 'ai', text: '' }]); // Placeholder for stream
 
         try {
-            const res = await fetch('http://localhost:8000/chat', {
+            const res = await fetch(`${API_BASE_URL}/chat`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -225,7 +226,7 @@ export default function Workspace() {
     );
     if (!paper) return <div className="flex h-screen items-center justify-center">Paper not found</div>;
 
-    const pdfProxyUrl = `http://localhost:8000/papers/${paper.id}/pdf`;
+    const pdfProxyUrl = `${API_BASE_URL}/papers/${paper.id}/pdf`;
     const arxivHtmlUrl = `https://arxiv.org/html/${paper.id}`;
 
     return (

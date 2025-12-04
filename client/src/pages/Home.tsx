@@ -1,6 +1,7 @@
 import { Feed } from '@/components/Feed';
 import { useOutletContext } from 'react-router-dom';
 import { useEffect } from 'react';
+import { API_BASE_URL } from '@/lib/api';
 
 interface Category {
     id: string;
@@ -21,7 +22,7 @@ export default function Home() {
     useEffect(() => {
         async function fetchCategories() {
             try {
-                const response = await fetch('http://localhost:8000/papers/categories');
+                const response = await fetch(`${API_BASE_URL}/papers/categories`);
                 if (response.ok) {
                     const data = await response.json();
                     const mapped = data.map((c: string) => ({ 

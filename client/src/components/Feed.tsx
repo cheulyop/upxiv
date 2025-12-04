@@ -7,7 +7,9 @@ import { Search, Loader2, RefreshCw, Sparkles, Clock } from 'lucide-react';
 import { formatRelativeTime } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+import { API_BASE_URL } from '@/lib/api';
+
+const API_URL = API_BASE_URL;
 const LIMIT = 24;
 
 interface FeedProps {

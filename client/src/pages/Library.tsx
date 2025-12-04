@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { API_BASE_URL } from '@/lib/api';
 import { useOutletContext, Link } from 'react-router-dom';
 import type { Paper } from '@/types';
 import { Trash2, FileText, Calendar, Users, MessageSquare, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
@@ -47,7 +48,7 @@ export default function Library() {
     const fetchLibrary = async (userId: string) => {
         try {
             setLoading(true);
-            const res = await fetch(`http://localhost:8000/library?user_id=${userId}`);
+            const res = await fetch(`${API_BASE_URL}/library?user_id=${userId}`);
             if (!res.ok) throw new Error('Failed to fetch library');
             const data: Paper[] = await res.json();
             setPapers(data);
@@ -74,7 +75,7 @@ export default function Library() {
 
         setLoadingSessions(true);
         try {
-            const res = await fetch(`http://localhost:8000/chat/sessions?user_id=${user.id}`);
+            const res = await fetch(`${API_BASE_URL}/chat/sessions?user_id=${user.id}`);
             if (res.ok) {
                 const allSessions: ChatSession[] = await res.json();
                 const paperSessions = allSessions.filter(s => s.paper_id === paperId);
@@ -106,7 +107,7 @@ export default function Library() {
             // Optimistic update
             setPapers(prev => prev.filter(p => p.id !== paperId));
 
-            await fetch('http://localhost:8000/papers/feedback', {
+            await fetch(`${API_BASE_URL}/papers/feedback`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

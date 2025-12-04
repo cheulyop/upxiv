@@ -6,7 +6,9 @@ import { useAuth } from '@/context/AuthContext';
 import { AuthModal } from '@/components/AuthModal';
 import { useChatUI } from '@/context/ChatUIContext';
 
-const API_URL = 'http://localhost:8000';
+import { API_BASE_URL } from '@/lib/api';
+
+const API_URL = API_BASE_URL;
 
 interface SidebarProps {
   selectedCategory: string | null;
